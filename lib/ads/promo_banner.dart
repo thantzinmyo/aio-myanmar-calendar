@@ -79,12 +79,12 @@ class _PromoBannerState extends State<PromoBanner> {
               color: theme.accent,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Text(
+            child: Text(
               'AIO',
               style: TextStyle(
-                color: Colors.black,
+                color: textOn(theme.accent),
                 fontSize: 10,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -102,7 +102,7 @@ class _PromoBannerState extends State<PromoBanner> {
                   Text(
                     my ? promo.titleMy : promo.titleEn,
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: theme.onSurface,
                       fontSize: 13,
                     ),
@@ -111,9 +111,12 @@ class _PromoBannerState extends State<PromoBanner> {
                   ),
                   Text(
                     promo.subtitleMy,
+                    // Contrast pass: subtitle was onSurface at 0.7 —
+                    // grey on glass. 0.85 + w600 keeps it readable.
                     style: TextStyle(
-                      color: theme.onSurface.withValues(alpha: 0.7),
+                      color: theme.onSurface.withValues(alpha: 0.85),
                       fontSize: 11,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -134,13 +137,13 @@ class _PromoBannerState extends State<PromoBanner> {
                     shape: BoxShape.circle,
                     color: i == _index
                         ? theme.accent
-                        : theme.onSurface.withValues(alpha: 0.3),
+                        : theme.onSurface.withValues(alpha: 0.6),
                   ),
                 );
               }),
             ),
           IconButton(
-            icon: const Icon(Icons.close, size: 18),
+            icon: Icon(Icons.close, size: 18, color: theme.onSurface),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
             tooltip: my ? 'ပိတ်မည်' : 'Dismiss',
