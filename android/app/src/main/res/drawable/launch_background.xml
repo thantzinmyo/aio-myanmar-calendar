@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Launch background: black with the gold AIO mark centred. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="#0F0F0F" />
+    <item android:drawable="@color/window_background" />
     <item
         android:width="120dp"
         android:height="120dp"
