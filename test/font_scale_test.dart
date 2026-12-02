@@ -117,8 +117,14 @@ void main() {
     await tester.pump();
     expect(find.text('Developer By Thant Zin Myo'), findsOneWidget);
 
-    // Tapping the Large preset changes the scale.
-    await tester.ensureVisible(find.text('ကြီး'));
+    // Tapping the Large preset changes the scale. Scroll back up first:
+    // the footer scroll above evicted the font chips from the ListView
+    // (lazy build), so ensureVisible would find no element to scroll to.
+    await tester.scrollUntilVisible(
+      find.text('ကြီး'),
+      -300, // negative: scroll back UP toward the font section
+    );
+    await tester.pump();
     await tester.tap(find.text('ကြီး'));
     await tester.pump();
     expect(settings.fontScale, 1.15);

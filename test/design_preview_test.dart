@@ -35,9 +35,41 @@ Widget _wrap(Widget child, AppSettings settings) {
   final theme = themeById(settings.themeId);
   final base = toThemeData(theme);
   // Flutter 3.51 removed fontFamily from ThemeData.copyWith; apply via textTheme.
+  // Mirror lib/main.dart: the component themes carry explicit text styles
+  // (AppBar title, ListTile title/subtitle, input hint/label, chip label,
+  // bottom-nav labels, snackbar) which REPLACE the ambient text style, so
+  // the family must be applied to them too or those rows render as
+  // tofu/Ahem in the goldens instead of Padauk.
+  TextStyle? withFamily(TextStyle? s) =>
+      s?.apply(fontFamily: 'Padauk');
   ThemeData withFont(ThemeData t) => t.copyWith(
         textTheme: t.textTheme.apply(fontFamily: 'Padauk'),
         primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'Padauk'),
+        appBarTheme: t.appBarTheme.copyWith(
+          titleTextStyle: withFamily(t.appBarTheme.titleTextStyle),
+        ),
+        listTileTheme: t.listTileTheme.copyWith(
+          titleTextStyle: withFamily(t.listTileTheme.titleTextStyle),
+          subtitleTextStyle: withFamily(t.listTileTheme.subtitleTextStyle),
+        ),
+        inputDecorationTheme: t.inputDecorationTheme.copyWith(
+          hintStyle: withFamily(t.inputDecorationTheme.hintStyle),
+          labelStyle: withFamily(t.inputDecorationTheme.labelStyle),
+          floatingLabelStyle:
+              withFamily(t.inputDecorationTheme.floatingLabelStyle),
+        ),
+        chipTheme: t.chipTheme.copyWith(
+          labelStyle: withFamily(t.chipTheme.labelStyle),
+        ),
+        bottomNavigationBarTheme: t.bottomNavigationBarTheme.copyWith(
+          selectedLabelStyle:
+              withFamily(t.bottomNavigationBarTheme.selectedLabelStyle),
+          unselectedLabelStyle:
+              withFamily(t.bottomNavigationBarTheme.unselectedLabelStyle),
+        ),
+        snackBarTheme: t.snackBarTheme.copyWith(
+          contentTextStyle: withFamily(t.snackBarTheme.contentTextStyle),
+        ),
       );
   return ChangeNotifierProvider<AppSettings>.value(
     value: settings,
@@ -45,7 +77,11 @@ Widget _wrap(Widget child, AppSettings settings) {
       debugShowCheckedModeBanner: false,
       theme: withFont(base),
       darkTheme: withFont(base),
-      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: settings.themeMode == 'dark'
+          ? ThemeMode.dark
+          : settings.themeMode == 'light'
+              ? ThemeMode.light
+              : (theme.isDark ? ThemeMode.dark : ThemeMode.light),
       // Same global font-size scale as lib/main.dart.
       builder: (context, c) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
@@ -88,6 +124,15 @@ void main() {
     await tester.pumpWidget(_wrap(child, settings));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
+    // Let the AppBar icon image finish its real async load/decode: fake
+    // -time pumps alone never deliver it in the first test of the file
+    // (the slot screenshots empty), while later tests find it cached.
+    await tester.runAsync(
+      () async => await Future<void>.delayed(
+        const Duration(milliseconds: 300),
+      ),
+    );
+    await tester.pump();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/$name.png'),
