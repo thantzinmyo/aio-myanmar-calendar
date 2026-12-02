@@ -21,6 +21,44 @@ class CalendarTheme {
   final Color todayColor;
   final bool isDark;
   final String motif;
+  /// [accentText] is the version of [accent] safe to use AS TEXT on this
+  /// palette's surface/background (contrast >= ~4.5). The raw [accent]
+  /// is a pale gold / pale cyan on the light palettes (contrast ~2.0 on
+  /// white) and was unreadable as weekday headers, category labels and
+  /// the Home "Layout | Theme" line. Use [accentText] for every text
+  /// use; keep [accent] for fills, dots, borders and icons on dark.
+  Color get accentText {
+    switch (id) {
+      case 'soft_glass':
+      case 'sand':
+        return const Color(0xFF7A5F16);
+      case 'jade':
+        return const Color(0xFF145A32);
+      case 'thingyan':
+        return const Color(0xFF006064);
+      case 'ruby':
+        return const Color(0xFFC2185B);
+      case 'lotus':
+        return const Color(0xFFAD1457);
+      case 'aio_gold':
+      case 'lacquer':
+      case 'royal':
+        return const Color(0xFFE8C766);
+      case 'emerald':
+        return const Color(0xFF6EE7B7);
+      case 'sapphire':
+        return const Color(0xFF90CAF9);
+      case 'monsoon':
+        return const Color(0xFF80CBC4);
+      case 'pagoda':
+        return const Color(0xFFFFD700);
+      case 'thadingyut':
+        return const Color(0xFFFFC107);
+      default:
+        return accent;
+    }
+  }
+
   /// Frosted-glass theme: translucent cards + blur (see GlassCard).
   final bool isGlass;
 
@@ -147,7 +185,7 @@ const List<CalendarTheme> allCalendarThemes = <CalendarTheme>[
     surface: Color(0xFFFFFFFF),
     onSurface: Color(0xFF0A2E33),
     sabbathColor: Color(0xFF00838F),
-    holidayColor: Color(0xFFEF5350),
+    holidayColor: Color(0xFFC62828),
     todayColor: Color(0xFF00ACC1),
     isDark: false,
     motif: 'water',
@@ -252,7 +290,7 @@ const List<CalendarTheme> allCalendarThemes = <CalendarTheme>[
     surface: Color(0xFFFFFFFF),
     onSurface: Color(0xFF33101F),
     sabbathColor: Color(0xFFEC407A),
-    holidayColor: Color(0xFFE53935),
+    holidayColor: Color(0xFFC62828),
     todayColor: Color(0xFFAD1457),
     isDark: false,
     motif: 'lotus',
@@ -267,6 +305,17 @@ CalendarTheme themeById(String id) {
   return allCalendarThemes.first;
 }
 
+/// Text colour with strong contrast ON [bg]: near-black on light fills,
+/// white on dark fills. Used for text sitting on an accent/primary fill
+/// (CircleAvatar day numbers, the Week "today" row, the Merit summary
+/// card) where the theme's onSurface would be unreadable — e.g. dark
+/// text on the Ruby primary, or light text on a gold accent.
+/// The 0.179 cut is where black and white text tie (contrast ~4.5 each);
+/// above it black wins, below it white wins.
+Color textOn(Color bg) => bg.computeLuminance() > 0.179
+    ? const Color(0xFF1A1A1A)
+    : Colors.white;
+
 /// Build a Flutter [ThemeData] from a [CalendarTheme].
 ThemeData toThemeData(CalendarTheme t) {
   final Brightness brightness =
@@ -279,19 +328,57 @@ ThemeData toThemeData(CalendarTheme t) {
     surface: t.surface,
     error: t.holidayColor,
   );
+  // Contrast pass (2026-12-02): body text w600 minimum, titles w700 —
+  // the stock w400 body was faded. Every text colour is the palette's
+  // onSurface at full opacity, never a grey.
+  final TextTheme baseText =
+      (t.isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
+  final TextTheme textTheme = baseText.copyWith(
+    displayLarge: baseText.displayLarge
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    displayMedium: baseText.displayMedium
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    displaySmall: baseText.displaySmall
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    headlineLarge: baseText.headlineLarge
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    headlineMedium: baseText.headlineMedium
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    headlineSmall: baseText.headlineSmall
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    titleLarge: baseText.titleLarge
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    titleMedium: baseText.titleMedium
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    titleSmall: baseText.titleSmall
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    bodyLarge: baseText.bodyLarge
+        ?.copyWith(fontWeight: FontWeight.w600, color: t.onSurface),
+    bodyMedium: baseText.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w600, color: t.onSurface),
+    bodySmall: baseText.bodySmall
+        ?.copyWith(fontWeight: FontWeight.w600, color: t.onSurface),
+    labelLarge: baseText.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w700, color: t.onSurface),
+    labelMedium: baseText.labelMedium
+        ?.copyWith(fontWeight: FontWeight.w600, color: t.onSurface),
+    labelSmall: baseText.labelSmall
+        ?.copyWith(fontWeight: FontWeight.w600, color: t.onSurface),
+  );
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: t.background,
-    // Glass themes keep cards translucent so the frosted look shows.
-    cardColor: t.isGlass ? t.surface.withValues(alpha: 0.65) : t.surface,
+    // Glass themes keep cards translucent so the frosted look shows —
+    // raised from 0.65: the wash-out came from too little surface.
+    cardColor: t.isGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
     primaryColor: t.primary,
     // Glass AppBar: translucent frosted bar, dark text on the light
     // glass surface; solid for the other themes (unchanged behaviour).
     appBarTheme: AppBarTheme(
       backgroundColor: t.isGlass
-          ? t.surface.withValues(alpha: 0.65)
+          ? t.surface.withValues(alpha: 0.85)
           : (t.isDark ? t.surface : t.primary),
       foregroundColor: t.isGlass
           ? t.onSurface
@@ -299,28 +386,44 @@ ThemeData toThemeData(CalendarTheme t) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
+      titleTextStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: t.isGlass
+            ? t.onSurface
+            : (t.isDark ? t.onSurface : Colors.white),
+      ),
     ),
     // Glass bottom nav: translucent bar so the page shows through.
+    // Selected label uses accentText (raw accent is pale gold on light
+    // glass); unselected labels are onSurface at 0.85, w600 — the old
+    // 0.6 grey was nearly invisible.
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor:
-          t.isGlass ? t.surface.withValues(alpha: 0.65) : t.surface,
+          t.isGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
       elevation: 0,
-      selectedItemColor: t.accent,
-      unselectedItemColor: t.onSurface.withValues(alpha: 0.6),
+      selectedItemColor: t.accentText,
+      unselectedItemColor: t.onSurface.withValues(alpha: 0.85),
+      selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
+      selectedIconTheme: IconThemeData(color: t.accentText),
+      unselectedIconTheme:
+          IconThemeData(color: t.onSurface.withValues(alpha: 0.85)),
     ),
     // Glass dialogs: translucent surface + large radius; the dialog
     // content itself is wrapped in GlassCard (see GlassAlertDialog).
     dialogTheme: DialogThemeData(
       backgroundColor:
-          t.isGlass ? t.surface.withValues(alpha: 0.88) : t.surface,
+          t.isGlass ? t.surface.withValues(alpha: 0.95) : t.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: t.onSurface.withValues(alpha: 0.92),
+      backgroundColor: t.onSurface.withValues(alpha: 0.95),
       contentTextStyle: TextStyle(
         color: t.isDark ? Colors.black87 : Colors.white,
+        fontWeight: FontWeight.w600,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -331,12 +434,50 @@ ThemeData toThemeData(CalendarTheme t) {
       backgroundColor: t.primary,
       foregroundColor: t.isDark ? const Color(0xFF0D0D0D) : Colors.white,
     ),
-    textTheme: (t.isDark ? ThemeData.dark() : ThemeData.light())
-        .textTheme
-        .apply(
-          bodyColor: t.onSurface,
-          displayColor: t.onSurface,
-        ),
-    dividerColor: t.accent.withValues(alpha: 0.25),
+    textTheme: textTheme,
+    // ListTile titles/subtitles inherit the grey onSurfaceVariant by
+    // default — pin them to full/near-full onSurface with heavy weights
+    // so every row reads crisp on every palette.
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: t.onSurface,
+        fontSize: 15,
+      ),
+      subtitleTextStyle: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: t.onSurface.withValues(alpha: 0.85),
+        fontSize: 13,
+      ),
+      iconColor: t.onSurface.withValues(alpha: 0.85),
+    ),
+    iconTheme: IconThemeData(color: t.onSurface),
+    // Search hint / field labels: near-full onSurface, never grey.
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(
+        fontWeight: FontWeight.w500,
+        color: t.onSurface.withValues(alpha: 0.85),
+      ),
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: t.onSurface.withValues(alpha: 0.9),
+      ),
+      floatingLabelStyle: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: t.accentText,
+      ),
+      prefixIconColor: t.onSurface.withValues(alpha: 0.85),
+      suffixIconColor: t.onSurface.withValues(alpha: 0.85),
+    ),
+    chipTheme: ChipThemeData(
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: t.onSurface,
+      ),
+      selectedColor: t.accent.withValues(alpha: 0.35),
+      backgroundColor: t.surface,
+      side: BorderSide(color: t.accentText.withValues(alpha: 0.6)),
+    ),
+    dividerColor: t.accent.withValues(alpha: 0.4),
   );
 }
