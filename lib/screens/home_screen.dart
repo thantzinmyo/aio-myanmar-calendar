@@ -8,6 +8,7 @@ import '../services/event_service.dart';
 import '../services/notes_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/live_clock.dart';
 import '../widgets/month_grid.dart';
@@ -75,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toSet();
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBarIcon(),
         title: Text(my ? 'AIO မြန်မာ ပြက္ခဒိန်' : 'AIO Myanmar Calendar'),
         actions: [
           IconButton(
@@ -128,9 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => _pickMonth(context),
                 child: Text(
                   '${_shownMonth.year} — ${_monthName(_shownMonth.month, my)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    color: theme.onSurface,
                   ),
                 ),
               ),
@@ -166,7 +169,13 @@ class _HomeScreenState extends State<HomeScreen> {
             my
                 ? 'အပြင်အဆင်: ${layout.nameMy}  |  Theme: ${theme.nameMy}'
                 : 'Layout: ${layout.nameEn}  |  Theme: ${theme.nameEn}',
-            style: TextStyle(color: theme.accent, fontSize: 12),
+            // Contrast pass: pale-gold accent on the light background
+            // was nearly invisible (contrast ~2.1); dark-gold text form.
+            style: TextStyle(
+              color: theme.accentText,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 12),
           _legend(theme, my),
@@ -205,7 +214,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         Text(
           '${DateTime.now().day} ${_monthName(DateTime.now().month, my)} ${DateTime.now().year}',
-          style: const TextStyle(color: Color(0xFF333333)),
+          style: const TextStyle(
+            color: Color(0xFF333333),
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 4),
         Row(
@@ -223,13 +235,24 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         if (today.isSabbath)
-          Chip(label: Text(my ? 'ဥပုသ် နေ့' : 'Sabbath day')),
+          Chip(
+            label: Text(
+              my ? 'ဥပုသ် နေ့' : 'Sabbath day',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1A1A1A),
+              ),
+            ),
+          ),
         if (fullIn != null)
           Text(
             my
                 ? 'လပြည့်နေ့အထိ $fullIn ရက် လိုပါသေးတယ်'
                 : '$fullIn days to full moon',
-            style: const TextStyle(color: Color(0xFF333333)),
+            style: const TextStyle(
+              color: Color(0xFF333333),
+              fontWeight: FontWeight.w600,
+            ),
           ),
       ],
     );
@@ -255,7 +278,14 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 12)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: theme.onSurface,
+              ),
+            ),
           ],
         );
     return GlassCard(

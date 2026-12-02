@@ -33,15 +33,20 @@ class GoodDaysScreen extends StatelessWidget {
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: theme.accent,
-                      child: const Icon(Icons.star, color: Colors.black87),
+                      child: Icon(Icons.star, color: textOn(theme.accent)),
                     ),
                     title: Text(
                       g.day.formattedMyanmar.isNotEmpty
                           ? g.day.formattedMyanmar
                           : '${g.day.myanmarYear} ${g.day.myanmarMonth} ${g.day.myanmarDay}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       '${g.date.day}/${g.date.month}/${g.date.year} — ${my ? g.reasonMy : g.reasonEn}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: theme.onSurface.withValues(alpha: 0.85),
+                      ),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(

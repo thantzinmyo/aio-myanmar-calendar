@@ -65,10 +65,15 @@ class _MeritScreenState extends State<MeritScreen> {
                             my
                                 ? '${now.year} — ${_monthName(now.month, my)}'
                                 : '${_monthName(now.month, my)} ${now.year}',
-                            style: const TextStyle(
+                            // Contrast pass: the summary card sits on the
+                            // theme primary, which is dark red/purple/
+                            // green on several palettes — hardcoded dark
+                            // text was unreadable there. textOn picks
+                            // dark-on-light / white-on-dark per palette.
+                            style: TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A1A1A),
+                              fontWeight: FontWeight.w700,
+                              color: textOn(theme.primary),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -76,7 +81,10 @@ class _MeritScreenState extends State<MeritScreen> {
                             my
                                 ? 'မှတ်တမ်း ${_summary!.entries} ခု | လှူဒါန်းငွေ ${_summary!.totalDonation.toStringAsFixed(0)} ကျပ် | တရားထိုင်ချိန် ${_summary!.totalMeditationMinutes} မိနစ် | သီလစောင့်ရက် ${_summary!.preceptDays} ရက်'
                                 : '${_summary!.entries} entries | Donated ${_summary!.totalDonation.toStringAsFixed(0)} Ks | Meditation ${_summary!.totalMeditationMinutes} min | Precept days ${_summary!.preceptDays}',
-                            style: const TextStyle(color: Color(0xFF333333)),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: textOn(theme.primary),
+                            ),
                           ),
                         ],
                       ),
@@ -101,18 +109,28 @@ class _MeritScreenState extends State<MeritScreen> {
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: theme.accent,
-                          child: Text('${e.date.day}',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(
+                            '${e.date.day}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: textOn(theme.accent),
+                            ),
+                          ),
                         ),
-                        title: Text(e.note.isEmpty
-                            ? (my ? 'ကုသိုလ်' : 'Merit')
-                            : e.note),
+                        title: Text(
+                          e.note.isEmpty ? (my ? 'ကုသိုလ်' : 'Merit') : e.note,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         subtitle: Text(
                           '${formatWestern(e.date)}'
                           '${e.donationAmount > 0 ? ' | ${e.donationAmount.toStringAsFixed(0)} Ks' : ''}'
                           '${e.fivePrecepts ? (my ? ' | ၅ ပါး' : ' | 5 precepts') : ''}'
                           '${e.eightPrecepts ? (my ? ' | ၈ ပါး' : ' | 8 precepts') : ''}'
                           '${e.meditationMinutes > 0 ? ' | ${e.meditationMinutes} min' : ''}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: theme.onSurface.withValues(alpha: 0.85),
+                          ),
                         ),
                         onTap: () => _editEntry(context, e),
                       ),
@@ -158,8 +176,14 @@ class _MeritScreenState extends State<MeritScreen> {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(my ? 'ရက်စွဲ' : 'Date'),
-                  subtitle: Text(formatWestern(date)),
+                  title: Text(
+                    my ? 'ရက်စွဲ' : 'Date',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    formatWestern(date),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: const Icon(Icons.calendar_today),
                   onTap: () async {
                     final p = await showDatePicker(

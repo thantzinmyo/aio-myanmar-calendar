@@ -92,7 +92,7 @@ class ViewsScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
           title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       );
 
@@ -108,11 +108,18 @@ class ViewsScreen extends StatelessWidget {
     final content = ListTile(
       leading: CircleAvatar(
         backgroundColor: theme.accent,
-        child: Icon(icon, color: Colors.black87),
+        child: Icon(icon, color: textOn(theme.accent)),
       ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: theme.onSurface.withValues(alpha: 0.85),
+        ),
+      ),
+      trailing: Icon(Icons.chevron_right,
+          color: theme.onSurface.withValues(alpha: 0.85)),
       onTap: onTap,
     );
     if (theme.isGlass) {
@@ -135,6 +142,7 @@ class WeekViewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
+    final theme = themeById(settings.themeId);
     final my = settings.isMyanmar;
     final now = DateTime.now();
     final startOffset = (now.weekday - settings.weekStart + 7) % 7;
@@ -151,23 +159,38 @@ class WeekViewScreen extends StatelessWidget {
           final day = CalendarService.dayFor(d);
           final isToday = d.year == now.year && d.month == now.month && d.day == now.day;
           final weekdayIndex = (settings.weekStart + i - 1) % 7;
+          // Contrast pass: the "today" row sits on the theme primary
+          // fill — textOn picks dark-on-light / white-on-dark per
+          // palette (dark text on Ruby/Royal primary was unreadable).
+          final onFill = isToday ? textOn(theme.primary) : theme.onSurface;
           return GlassCard(
             margin: const EdgeInsets.symmetric(vertical: 4),
             padding: EdgeInsets.zero,
-            color: isToday ? themeById(settings.themeId).primary : null,
+            color: isToday ? theme.primary : null,
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: themeById(settings.themeId).accent,
-                child: Text('${d.day}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                backgroundColor: theme.accent,
+                child: Text(
+                  '${d.day}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: textOn(theme.accent),
+                  ),
+                ),
               ),
               title: Text(
                 '${my ? weekdayMy[weekdayIndex] : weekdayEn[weekdayIndex]} — ${day.formattedMyanmar.isNotEmpty ? day.formattedMyanmar : '${day.myanmarYear} ${myanmarMonthNamesMy[day.myanmarMonth - 1]} ${day.myanmarDay} ရက်'}',
+                style: TextStyle(fontWeight: FontWeight.w700, color: onFill),
               ),
               subtitle: Text(
                 '${d.day}/${d.month}/${d.year}'
                 '${day.isSabbath ? (my ? ' | ဥပုသ်' : ' | Sabbath') : ''}'
                 '${day.isFullMoon ? (my ? ' | လပြည့်' : ' | Full moon') : ''}'
                 '${day.isNewMoon ? (my ? ' | လကွယ်' : ' | New moon') : ''}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: onFill.withValues(alpha: 0.9),
+                ),
               ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => DayDetailScreen(date: d)),
@@ -227,10 +250,15 @@ class MyanmarMonthViewScreen extends StatelessWidget {
 
   Widget _fortnight(
       BuildContext context, String title, List<MyanmarDay> days, bool my) {
+    // Contrast pass: "today" cells sit on the primary fill.
+    final calTheme = themeById(context.read<AppSettings>().themeId);
+    final onFill = textOn(calTheme.primary);
+    final onSurface = calTheme.onSurface;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         GridView.builder(
           shrinkWrap: true,
@@ -267,20 +295,42 @@ class MyanmarMonthViewScreen extends StatelessWidget {
                   children: [
                     Text(
                       '${d.fortnightDay}',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: isToday ? onFill : onSurface,
+                      ),
                     ),
-                    Text('${d.western.day}/${d.western.month}',
-                        style: const TextStyle(fontSize: 11)),
+                    Text(
+                      '${d.western.day}/${d.western.month}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isToday
+                            ? onFill.withValues(alpha: 0.9)
+                            : onSurface.withValues(alpha: 0.85),
+                      ),
+                    ),
                     if (d.isFullMoon || d.isNewMoon)
                       Text(
                         d.isFullMoon
                             ? (my ? 'လပြည့်' : 'Full')
                             : (my ? 'လကွယ်' : 'New'),
-                        style: const TextStyle(fontSize: 11),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isToday ? onFill : onSurface,
+                        ),
                       ),
                     if (d.isSabbath)
-                      Text(my ? 'ဥပုသ်' : 'Sabbath',
-                          style: const TextStyle(fontSize: 11)),
+                      Text(
+                        my ? 'ဥပုသ်' : 'Sabbath',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isToday ? onFill : onSurface,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -375,13 +425,28 @@ class _AgendaViewScreenState extends State<AgendaViewScreen> {
                         leading: CircleAvatar(
                           backgroundColor:
                               themeById(settings.themeId).accent,
-                          child: Text('${r.date.day}',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(
+                            '${r.date.day}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: textOn(
+                                  themeById(settings.themeId).accent),
+                            ),
+                          ),
                         ),
-                        title: Text(r.labels.join(' | ')),
+                        title: Text(
+                          r.labels.join(' | '),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         subtitle: Text(
                           '${r.date.day}/${r.date.month}/${r.date.year} — '
                           '${r.day.formattedMyanmar.isNotEmpty ? r.day.formattedMyanmar : ''}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: themeById(settings.themeId)
+                                .onSurface
+                                .withValues(alpha: 0.85),
+                          ),
                         ),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(

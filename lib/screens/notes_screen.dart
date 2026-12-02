@@ -68,11 +68,27 @@ class _NotesScreenState extends State<NotesScreen> {
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: theme.accent,
-                            child: Text('${n.date.day}',
-                                style: const TextStyle(fontWeight: FontWeight.bold)),
+                            child: Text(
+                              '${n.date.day}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: textOn(theme.accent),
+                              ),
+                            ),
                           ),
-                          title: Text(n.text, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(formatWestern(n.date)),
+                          title: Text(
+                            n.text,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            formatWestern(n.date),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: theme.onSurface.withValues(alpha: 0.85),
+                            ),
+                          ),
                           onTap: () => _editNote(context, n),
                         ),
                       ),
@@ -105,8 +121,14 @@ class _NotesScreenState extends State<NotesScreen> {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(my ? 'ရက်စွဲ' : 'Date'),
-                  subtitle: Text(formatWestern(date)),
+                  title: Text(
+                    my ? 'ရက်စွဲ' : 'Date',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    formatWestern(date),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: const Icon(Icons.calendar_today),
                   onTap: () async {
                     final p = await showDatePicker(

@@ -6,6 +6,7 @@ import '../services/event_service.dart';
 import '../services/notification_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 import '../utils/date_utils.dart';
 
@@ -45,6 +46,7 @@ class _EventsScreenState extends State<EventsScreen> {
     final my = settings.isMyanmar;
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBarIcon(),
         title: Text(my ? 'အဖြစ်အပျက်များ' : 'Events'),
       ),
       body: _loading
@@ -68,13 +70,27 @@ class _EventsScreenState extends State<EventsScreen> {
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: theme.accent,
-                            child: Text('${e.start.day}'),
+                            child: Text(
+                              '${e.start.day}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: textOn(theme.accent),
+                              ),
+                            ),
                           ),
-                          title: Text(e.title),
+                          title: Text(
+                            e.title,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700),
+                          ),
                           subtitle: Text(
                             '${formatWestern(e.start)}'
                             '${e.repeat != EventRepeat.none ? ' | ${_repeatMy(e.repeat, my)}' : ''}'
                             '${e.location != null ? ' | ${e.location}' : ''}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: theme.onSurface.withValues(alpha: 0.85),
+                            ),
                           ),
                           trailing: e.priority == EventPriority.high
                               ? const Icon(Icons.priority_high, color: Colors.red)
@@ -140,8 +156,14 @@ class _EventsScreenState extends State<EventsScreen> {
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(my ? 'ရက်စွဲ' : 'Date'),
-                  subtitle: Text(formatWestern(date)),
+                  title: Text(
+                    my ? 'ရက်စွဲ' : 'Date',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    formatWestern(date),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   trailing: const Icon(Icons.calendar_today),
                   onTap: () async {
                     final p = await showDatePicker(

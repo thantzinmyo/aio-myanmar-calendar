@@ -5,6 +5,7 @@ import '../data/holidays.dart';
 import '../services/notification_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 
 /// Holidays: searchable, filterable, with details.
@@ -36,6 +37,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
     list = sortHolidaysByNextOccurrence(list, now);
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBarIcon(),
         title: Text(my ? 'ပိတ်ရက်များ' : 'Holidays'),
       ),
       body: Column(
@@ -45,6 +47,10 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             borderRadius: 16,
             child: TextField(
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: theme.onSurface,
+              ),
               decoration: InputDecoration(
                 hintText: my ? 'ရှာဖွေရန်...' : 'Search...',
                 prefixIcon: const Icon(Icons.search),
@@ -87,10 +93,20 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                       backgroundColor: theme.accent,
                       child: Text(
                         isVariable ? '—' : '${next.day}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        // Contrast pass: day number sits on the gold
+                        // accent fill — dark text on gold, light text
+                        // on dark fills (textOn), never the theme's
+                        // onSurface (light on gold was unreadable).
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: textOn(theme.accent),
+                        ),
                       ),
                     ),
-                    title: Text(my ? h.nameMy : h.nameEn),
+                    title: Text(
+                      my ? h.nameMy : h.nameEn,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     subtitle: Text(
                       isVariable
                           ? (my
@@ -98,16 +114,29 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                               : 'Date announced annually')
                           : '${next.day}/${next.month}/${next.year}'
                               '${h.westernMonth != null ? '' : ' | ${my ? 'မြန်မာရက်' : 'Myanmar date'}'}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: theme.onSurface.withValues(alpha: 0.85),
+                      ),
                     ),
                     trailing: Text(
                       _typeName(h.type, my),
-                      style: TextStyle(color: theme.accent, fontSize: 12),
+                      // Contrast pass: pale-gold accent text on light
+                      // glass was nearly invisible; dark-gold text form.
+                      style: TextStyle(
+                        color: theme.accentText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (dialogCtx) => GlassAlertDialog(
                         title: Text(my ? h.nameMy : h.nameEn),
-                        content: Text(my ? h.descriptionMy : h.descriptionEn),
+                        content: Text(
+                          my ? h.descriptionMy : h.descriptionEn,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(dialogCtx),
@@ -158,7 +187,14 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onTap()),
+      child: ChoiceChip(
+        label: Text(
+          label,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
     );
   }
 

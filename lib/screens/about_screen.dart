@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/glass_card.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'whats_new_screen.dart';
 
 /// About AIO HUB PSM — brand, contacts, credits.
 class AboutScreen extends StatelessWidget {
@@ -112,17 +113,52 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const Divider(),
-          const GlassCard(
-            margin: EdgeInsets.only(bottom: 8),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
             padding: EdgeInsets.zero,
             child: ListTile(
-              title: Text('Calendar engine'),
-            subtitle: Text(
-              'Myanmar calendar calculations via myanmar_calendar_dart (pub.dev). '
-              'Traditional Myanmar astrology sources.',
-            ),
+              leading: const Icon(Icons.new_releases),
+              title: const Text("What's New"),
+              subtitle: const Text('What each version brought'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WhatsNewScreen(),
+                ),
+              ),
             ),
           ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.system_update),
+              title: const Text('App Updates'),
+              subtitle: const Text('Check the latest release on GitHub'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _open(
+                'https://github.com/thantzinmyo/aio-myanmar-calendar/releases',
+              ),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.article),
+              title: const Text('Open Source Licenses'),
+              subtitle: const Text(
+                'The open source libraries used in this app',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'AIO Myanmar Calendar',
+                applicationVersion: '1.0.0+1',
+              ),
+            ),
+          ),
+          const Divider(),
           const GlassCard(
             margin: EdgeInsets.only(bottom: 8),
             padding: EdgeInsets.zero,

@@ -37,6 +37,10 @@ class DayDetailScreen extends StatelessWidget {
             theme,
             title: my ? 'မြန်မာရက်' : 'Myanmar date',
             children: [
+              // Prefer Shan Year: the Shan year leads the card when on,
+              // otherwise it sits after the Sasana year as before.
+              if (settings.preferShanYear && shan.isNotEmpty)
+                _row(my ? 'ရှမ်းနှစ်' : 'Shan year', shan),
               _row(my ? 'မြန်မာနှစ်' : 'Myanmar year', '${day.myanmarYear}'),
               _row(
                 my ? 'မြန်မာလ' : 'Myanmar month',
@@ -46,13 +50,18 @@ class DayDetailScreen extends StatelessWidget {
               ),
               _row(my ? 'ရက်' : 'Day', '${day.myanmarDay}'),
               _row(my ? 'သာသနာနှစ်' : 'Sasana year', '${day.sasanaYear}'),
-              if (shan.isNotEmpty) _row(my ? 'ရှမ်းနှစ်' : 'Shan year', shan),
+              if (!settings.preferShanYear && shan.isNotEmpty)
+                _row(my ? 'ရှမ်းနှစ်' : 'Shan year', shan),
               if (day.formattedMyanmar.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     day.formattedMyanmar,
-                    style: TextStyle(color: theme.accent),
+                    style: TextStyle(
+                      color: theme.accentText,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
             ],
@@ -99,8 +108,17 @@ class DayDetailScreen extends StatelessWidget {
                   .map(
                     (h) => ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(my ? h.nameMy : h.nameEn),
-                      subtitle: Text(my ? h.descriptionMy : h.descriptionEn),
+                      title: Text(
+                        my ? h.nameMy : h.nameEn,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        my ? h.descriptionMy : h.descriptionEn,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: theme.onSurface.withValues(alpha: 0.85),
+                        ),
+                      ),
                     ),
                   )
                   .toList(),
@@ -118,14 +136,28 @@ class DayDetailScreen extends StatelessWidget {
                   }
                   final events = snap.data ?? [];
                   if (events.isEmpty) {
-                    return Text(my ? 'အဖြစ်အပျက် မရှိပါ' : 'No events');
+                    return Text(
+                      my ? 'အဖြစ်အပျက် မရှိပါ' : 'No events',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    );
                   }
                   return Column(
                     children: events
                         .map((e) => ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text(e.title as String),
-                              subtitle: Text(e.location ?? ''),
+                              title: Text(
+                                e.title as String,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Text(
+                                e.location ?? '',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.onSurface
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
                             ))
                         .toList(),
                   );
@@ -145,7 +177,14 @@ class DayDetailScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: theme.onSurface,
+            ),
+          ),
           const Divider(),
           ...children,
         ],
@@ -159,8 +198,8 @@ class DayDetailScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -193,14 +232,14 @@ class DayDetailScreen extends StatelessWidget {
       borderRadius: 16,
       child: Row(
         children: [
-          Icon(Icons.explore, size: 28, color: theme.accent),
+          Icon(Icons.explore, size: 28, color: theme.accentText),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               my
                   ? 'နဂါးခေါင်း လှည့်ရာ: $dir'
                   : 'Nagahle head turns: $dir',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],

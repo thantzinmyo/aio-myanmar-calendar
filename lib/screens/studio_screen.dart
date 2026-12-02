@@ -1,9 +1,9 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,6 +15,7 @@ import '../layouts/grid_layouts.dart';
 import '../services/settings_service.dart';
 import '../studio/studio_templates.dart';
 import '../themes/app_themes.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/month_grid.dart';
 
@@ -41,9 +42,16 @@ class _StudioScreenState extends State<StudioScreen> {
     final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
     final bg = Color(_template.backgroundColor);
-    final accent = Color(_template.accentColor);
+    // Text on the template canvas must read against the TEMPLATE
+    // background, not the app theme: the template accent is nearly
+    // invisible on the light templates (thingyan 1.65:1, festival
+    // 2.01:1, desk 1.90:1, minimal 2.59:1) and white70 is ~1:1 there.
+    // The grid gets the same treatment via a derived preview theme
+    // (see studioPreviewTheme) so no app-theme combination clashes.
+    final previewTheme = studioPreviewTheme(_template, theme);
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBarIcon(),
         title: Text(my ? 'Calendar Studio' : 'Calendar Studio'),
         actions: [
           IconButton(
@@ -107,22 +115,32 @@ class _StudioScreenState extends State<StudioScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(height: 40, decoration: BoxDecoration(color: Color(t.primaryColor), borderRadius: BorderRadius.circular(6))),
+                        Container(
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Color(t.primaryColor),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           my ? t.nameMy : t.nameEn,
-                          style: TextStyle(color: Color(t.accentColor), fontWeight: FontWeight.bold, fontSize: 12),
+                          style: TextStyle(
+                            // Accent only when it reads on the tile;
+                            // light tiles fall back to dark text.
+                            color: studioAccentTextColorFor(t),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
                         ),
                         Text(
                           '${t.widthMm.toInt()}×${t.heightMm.toInt()} mm',
                           style: TextStyle(
                             // Light template tiles need dark text;
                             // white70 is unreadable on a cream tile.
-                            color: Color(t.backgroundColor)
-                                        .computeLuminance() >
-                                    0.5
-                                ? Colors.black54
-                                : Colors.white70,
+                            color: studioSecondaryTextColorOn(
+                              Color(t.backgroundColor),
+                            ),
                             fontSize: 10,
                           ),
                         ),
@@ -152,8 +170,18 @@ class _StudioScreenState extends State<StudioScreen> {
               Expanded(
                 child: FilledButton.tonal(
                   onPressed: () async {
-                    final p = await showDatePicker(context: context, initialDate: DateTime(_year, _month), firstDate: DateTime(2000), lastDate: DateTime(2100));
-                    if (p != null) setState(() { _year = p.year; _month = p.month; });
+                    final p = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime(_year, _month),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (p != null) {
+                      setState(() {
+                        _year = p.year;
+                        _month = p.month;
+                      });
+                    }
                   },
                   child: Text('$_year — $_month'),
                 ),
@@ -165,28 +193,38 @@ class _StudioScreenState extends State<StudioScreen> {
             key: _previewKey,
             child: Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Column(
                 children: [
                   Text(
                     _title,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: accent),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: studioAccentTextColorFor(_template),
+                    ),
                   ),
                   Text(
                     '$_year  |  ${my ? 'မြန်မာ ပြက္ခဒိန်' : 'Myanmar Calendar'}',
-                    style: const TextStyle(color: Colors.white70),
+                    style: TextStyle(color: studioSecondaryTextColorOn(bg)),
                   ),
                   const SizedBox(height: 12),
                   MonthGrid(
                     year: _year,
                     month: _month,
-                    theme: theme,
+                    theme: previewTheme,
                     layout: layout,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Made by AIO HUB PSM',
-                    style: TextStyle(color: accent, fontSize: 11),
+                    style: TextStyle(
+                      color: studioAccentTextColorFor(_template),
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -208,7 +246,9 @@ class _StudioScreenState extends State<StudioScreen> {
 
   Future<Uint8List?> _capturePng() async {
     try {
-      final boundary = _previewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary =
+          _previewKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) return null;
       final image = await boundary.toImage(pixelRatio: 2.0);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -218,7 +258,11 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
-  Future<void> _exportImage(BuildContext context, String fmt, {bool share = false}) async {
+  Future<void> _exportImage(
+    BuildContext context,
+    String fmt, {
+    bool share = false,
+  }) async {
     final bytes = await _capturePng();
     if (bytes == null || !context.mounted) return;
     final dir = await getTemporaryDirectory();
@@ -228,35 +272,60 @@ class _StudioScreenState extends State<StudioScreen> {
       await Share.shareXFiles([XFile(file.path)], text: 'AIO Myanmar Calendar');
     } else {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved: ${file.path}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Saved: ${file.path}')));
     }
   }
 
   Future<void> _exportPdf(BuildContext context) async {
     final doc = pw.Document();
     final theme = themeById(context.read<AppSettings>().themeId);
+    // The default PDF font (Helvetica) has no Myanmar glyphs, so a
+    // Myanmar title exported as tofu/blank. Padauk is bundled with the
+    // app — load it so the exported PDF renders Myanmar text.
+    final myanmarFont = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Padauk-Regular.ttf'),
+    );
+    final myanmarFontBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Padauk-Bold.ttf'),
+    );
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         build: (pw.Context ctx) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(_title, style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold)),
-            pw.Text('$_year — Month $_month', style: const pw.TextStyle(fontSize: 16)),
+            pw.Text(
+              _title,
+              style: pw.TextStyle(
+                font: myanmarFontBold,
+                fontSize: 26,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.Text(
+              '$_year — Month $_month',
+              style: pw.TextStyle(font: myanmarFont, fontSize: 16),
+            ),
             pw.SizedBox(height: 12),
             pw.Text(
               'AIO Myanmar Calendar — Myanmar and Western dates side by side. '
               'Made by AIO HUB PSM.',
-              style: const pw.TextStyle(fontSize: 12),
+              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
             ),
             pw.SizedBox(height: 8),
-            pw.Text('Theme: ${theme.nameEn} | Template: ${_template.nameEn}'),
+            pw.Text(
+              'Theme: ${theme.nameEn} | Template: ${_template.nameEn}',
+              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
+            ),
           ],
         ),
       ),
     );
-    await Printing.sharePdf(bytes: await doc.save(), filename: 'aio-calendar-$_year-$_month.pdf');
+    await Printing.sharePdf(
+      bytes: await doc.save(),
+      filename: 'aio-calendar-$_year-$_month.pdf',
+    );
   }
 }

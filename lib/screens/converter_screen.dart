@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../services/calendar_service.dart';
 import '../services/settings_service.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 import '../utils/date_utils.dart';
 
@@ -38,7 +39,10 @@ class _ConverterScreenState extends State<ConverterScreen> {
     final settings = context.watch<AppSettings>();
     final my = settings.isMyanmar;
     return Scaffold(
-      appBar: AppBar(title: Text(my ? 'ရက်ပြောင်းလဲခြင်း' : 'Date converter')),
+      appBar: AppBar(
+        leading: const AppBarIcon(),
+        title: Text(my ? 'ရက်ပြောင်းလဲခြင်း' : 'Date converter'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -46,7 +50,10 @@ class _ConverterScreenState extends State<ConverterScreen> {
           GlassCard(
             padding: EdgeInsets.zero,
             child: ListTile(
-              title: Text(formatWestern(_western)),
+              title: Text(
+                formatWestern(_western),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             trailing: const Icon(Icons.calendar_today),
             onTap: () async {
               final p = await showDatePicker(
@@ -105,6 +112,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
               my
                   ? '${formatWestern(_from)} မှ ${formatWestern(_to)} အထိ ${daysBetween(_from, _to)} ရက်'
                   : '${daysBetween(_from, _to)} days from ${formatWestern(_from)} to ${formatWestern(_to)}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           Row(
