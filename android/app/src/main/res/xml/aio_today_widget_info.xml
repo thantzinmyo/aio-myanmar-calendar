@@ -5,6 +5,7 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/aio_widget_today"
     android:previewLayout="@layout/aio_widget_today"
+    android:previewImage="@drawable/widget_preview_today"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:targetCellWidth="3"

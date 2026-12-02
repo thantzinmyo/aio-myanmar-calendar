@@ -5,6 +5,7 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/aio_widget_week"
     android:previewLayout="@layout/aio_widget_week"
+    android:previewImage="@drawable/widget_preview_week"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:targetCellWidth="4"

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Countdown widget: days to the next public holiday. Tap opens Holidays. -->
+<!-- Countdown widget: days to the next public holiday + holiday name
+     and date. Tap opens Holidays. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -10,6 +11,7 @@
     android:gravity="center_vertical">
 
     <TextView
+        android:id="@+id/widget_countdown_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="နောက်ပိတ်ရက်အထိ"
@@ -23,6 +25,14 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
+        <ImageView
+            android:id="@+id/widget_countdown_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/ic_holiday_calendar"
+            android:contentDescription="ပိတ်ရက်"
+            android:layout_marginEnd="10dp" />
+
         <TextView
             android:id="@+id/widget_countdown_days"
             android:layout_width="wrap_content"
@@ -34,6 +44,7 @@
             android:layout_marginEnd="8dp" />
 
         <TextView
+            android:id="@+id/widget_countdown_days_unit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="ရက်"
@@ -51,15 +62,11 @@
         android:textColor="#1B2430"
         android:maxLines="1" />
 
-    <TextClock
-        android:id="@+id/widget_clock"
+    <TextView
+        android:id="@+id/widget_countdown_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:format24Hour="hh:mm:ss a"
-        android:format12Hour="hh:mm:ss a"
-        android:text="18:13:22"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:textColor="#8A6D1B" />
-
+        android:text="25/12/2026"
+        android:textSize="13sp"
+        android:textColor="#4A5568" />
 </LinearLayout>
