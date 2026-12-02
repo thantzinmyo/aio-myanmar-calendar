@@ -24,6 +24,36 @@ class NotificationService {
     _ready = true;
   }
 
+  /// Ask the OS for permission to post notifications (Android 13+
+  /// POST_NOTIFICATIONS, iOS alert/badge/sound). Returns true when
+  /// granted, false when denied or when the request fails. Call [init]
+  /// first. The exact-alarm permission is NOT requested here — it is
+  /// only asked, with an explanation, when a reminder is set.
+  static Future<bool> requestPermission() async {
+    try {
+      await init();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        return await android.requestNotificationsPermission() ?? false;
+      }
+      final ios = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) {
+        return await ios.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            false;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> showNow({
     required int id,
     required String title,

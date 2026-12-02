@@ -6,6 +6,11 @@ class AppSettings extends ChangeNotifier {
   static const _kThemeId = 'theme_id';
   static const _kLayoutId = 'layout_id';
   static const _kDarkMode = 'dark_mode';
+  static const _kThemeMode = 'theme_mode'; // 'light' | 'dark' | 'system'
+  static const _kUsageStats = 'usage_stats'; // false = off (default)
+  static const _kCrashReports = 'crash_reports'; // false = off (default)
+  static const _kEasyReading = 'easy_reading'; // larger minimum text
+  static const _kPreferShanYear = 'prefer_shan_year'; // show Shan year first
   static const _kAppLanguage = 'app_language'; // 'my' | 'en'
   static const _kCalendarLanguage = 'calendar_language'; // 'my' | 'en' | 'zawgyi'
   static const _kWeekStart = 'week_start'; // 0 = Sunday, 1 = Monday
@@ -32,7 +37,19 @@ class AppSettings extends ChangeNotifier {
   // Soft Glass is the default theme (Alexander, 2026-12-02).
   String themeId = 'soft_glass';
   String layoutId = 'almanac';
-  bool darkMode = true;
+  // Theme mode: 'light' | 'dark' | 'system' (follow the device).
+  // Fresh installs default to 'system'; older installs migrate from the
+  // stored dark_mode bool (true -> 'dark', false -> 'light').
+  String themeMode = 'system';
+  // Privacy toggles (onboarding step 3). Both OFF by default; local-only,
+  // nothing is sent anywhere.
+  bool usageStats = false;
+  bool crashReports = false;
+  // Easy reading: never render text below the Large size.
+  bool easyReading = false;
+  // Prefer Shan year: show the Shan calendar year first where a year
+  // is displayed (Calendar Configuration + Day Detail).
+  bool preferShanYear = false;
   String appLanguage = 'my';
   String calendarLanguage = 'my';
   int weekStart = 1; // Monday
@@ -57,7 +74,18 @@ class AppSettings extends ChangeNotifier {
     final p = _prefs!;
     themeId = p.getString(_kThemeId) ?? 'soft_glass';
     layoutId = p.getString(_kLayoutId) ?? 'almanac';
-    darkMode = p.getBool(_kDarkMode) ?? true;
+    // Migrate the old dark_mode bool once; afterwards theme_mode rules.
+    final storedMode = p.getString(_kThemeMode);
+    if (storedMode == 'light' || storedMode == 'dark' || storedMode == 'system') {
+      themeMode = storedMode!;
+    } else {
+      final oldDark = p.getBool(_kDarkMode);
+      themeMode = oldDark == null ? 'system' : (oldDark ? 'dark' : 'light');
+    }
+    usageStats = p.getBool(_kUsageStats) ?? false;
+    crashReports = p.getBool(_kCrashReports) ?? false;
+    easyReading = p.getBool(_kEasyReading) ?? false;
+    preferShanYear = p.getBool(_kPreferShanYear) ?? false;
     appLanguage = p.getString(_kAppLanguage) ?? 'my';
     calendarLanguage = p.getString(_kCalendarLanguage) ?? 'my';
     weekStart = p.getInt(_kWeekStart) ?? 1;
@@ -97,10 +125,104 @@ class AppSettings extends ChangeNotifier {
     await _save(_kLayoutId, id);
   }
 
+  /// Backwards-compatible view of [themeMode]: true only for 'dark'.
+  /// Kept so older callers (tests, settings rows) keep compiling; new
+  /// code should use [themeMode] / [setThemeMode] instead.
+  bool get darkMode => themeMode == 'dark';
+
   Future<void> setDarkMode(bool v) async {
-    darkMode = v;
-    await _save(_kDarkMode, v);
+    await setThemeMode(v ? 'dark' : 'light');
   }
+
+  Future<void> setThemeMode(String v) async {
+    themeMode = (v == 'light' || v == 'dark') ? v : 'system';
+    await _save(_kThemeMode, themeMode);
+  }
+
+  Future<void> setUsageStats(bool v) async {
+    usageStats = v;
+    await _save(_kUsageStats, v);
+  }
+
+  Future<void> setCrashReports(bool v) async {
+    crashReports = v;
+    await _save(_kCrashReports, v);
+  }
+
+  Future<void> setEasyReading(bool v) async {
+    easyReading = v;
+    await _save(_kEasyReading, v);
+  }
+
+  Future<void> setPreferShanYear(bool v) async {
+    preferShanYear = v;
+    await _save(_kPreferShanYear, v);
+  }
+
+  /// Reset every preference to its fresh-install default (used by
+  /// Settings → Reset All Settings). The onboarding flag is kept so a
+  /// reset does not force the first-run tour again.
+  Future<void> resetAll() async {
+    themeId = 'soft_glass';
+    layoutId = 'almanac';
+    themeMode = 'system';
+    usageStats = false;
+    crashReports = false;
+    easyReading = false;
+    preferShanYear = false;
+    appLanguage = 'my';
+    calendarLanguage = 'my';
+    weekStart = 1;
+    customPrimary = null;
+    notificationsEnabled = true;
+    fontFamily = 'Padauk';
+    fontScale = 1.0;
+    holidayReminderEnabled = false;
+    holidayReminderHour = 7;
+    holidayReminderMinute = 0;
+    sabbathReminderEnabled = false;
+    sabbathReminderHour = 7;
+    sabbathReminderMinute = 0;
+    moonReminderEnabled = false;
+    updateCheckUrl = '';
+    final p = _prefs ?? await SharedPreferences.getInstance();
+    _prefs = p;
+    for (final key in <String>[
+      _kThemeId,
+      _kLayoutId,
+      _kThemeMode,
+      _kUsageStats,
+      _kCrashReports,
+      _kEasyReading,
+      _kPreferShanYear,
+      _kAppLanguage,
+      _kCalendarLanguage,
+      _kWeekStart,
+      _kCustomPrimary,
+      _kNotifications,
+      _kFontFamily,
+      _kFontScale,
+      _kHolidayReminder,
+      _kHolidayReminderHour,
+      _kHolidayReminderMinute,
+      _kSabbathReminder,
+      _kSabbathReminderHour,
+      _kSabbathReminderMinute,
+      _kMoonReminder,
+      _kUpdateCheckUrl,
+    ]) {
+      await p.remove(key);
+    }
+    // The legacy dark_mode bool is also cleared so it cannot resurrect
+    // an old mode on the next load.
+    await p.remove(_kDarkMode);
+    notifyListeners();
+  }
+
+  /// Font-size scale actually applied: Easy reading never goes below
+  /// the Large preset (1.15).
+  double get effectiveFontScale =>
+      easyReading && fontScale < 1.15 ? 1.15 : fontScale;
 
   Future<void> setAppLanguage(String v) async {
     appLanguage = v;
