@@ -14,6 +14,7 @@ import 'screens/events_screen.dart';
 import 'screens/good_days_screen.dart';
 import 'screens/holidays_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/studio_screen.dart';
 import 'screens/views_screen.dart';
@@ -62,8 +63,18 @@ class AioMyanmarCalendarApp extends StatelessWidget {
     // Pyidaungsu/Noto follow as fallbacks. Zawgyi mode forces Zawgyi.
     // (Flutter 3.51 removed fontFamily from ThemeData.copyWith, so the
     // family is applied through the text themes instead.)
+    // NOTE: the component themes carry explicit text styles (AppBar title,
+    // ListTile title/subtitle, input hint/label, chip label, bottom-nav
+    // labels, snackbar) which REPLACE the ambient text style instead of
+    // inheriting it — so the family must be applied to them too, or those
+    // rows fall back to the system font and Myanmar medial-RA renders
+    // wrong (and renders as tofu/Ahem in golden tests).
     final fontFamily = settings.effectiveFontFamily;
     final fallback = settings.fontFamilyFallback;
+    TextStyle? withFamily(TextStyle? s) => s?.apply(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fallback,
+        );
     ThemeData withFont(ThemeData t) => t.copyWith(
           textTheme: t.textTheme.apply(
             fontFamily: fontFamily,
@@ -72,6 +83,33 @@ class AioMyanmarCalendarApp extends StatelessWidget {
           primaryTextTheme: t.primaryTextTheme.apply(
             fontFamily: fontFamily,
             fontFamilyFallback: fallback,
+          ),
+          appBarTheme: t.appBarTheme.copyWith(
+            titleTextStyle: withFamily(t.appBarTheme.titleTextStyle),
+          ),
+          listTileTheme: t.listTileTheme.copyWith(
+            titleTextStyle: withFamily(t.listTileTheme.titleTextStyle),
+            subtitleTextStyle:
+                withFamily(t.listTileTheme.subtitleTextStyle),
+          ),
+          inputDecorationTheme: t.inputDecorationTheme.copyWith(
+            hintStyle: withFamily(t.inputDecorationTheme.hintStyle),
+            labelStyle: withFamily(t.inputDecorationTheme.labelStyle),
+            floatingLabelStyle:
+                withFamily(t.inputDecorationTheme.floatingLabelStyle),
+          ),
+          chipTheme: t.chipTheme.copyWith(
+            labelStyle: withFamily(t.chipTheme.labelStyle),
+          ),
+          bottomNavigationBarTheme:
+              t.bottomNavigationBarTheme.copyWith(
+            selectedLabelStyle:
+                withFamily(t.bottomNavigationBarTheme.selectedLabelStyle),
+            unselectedLabelStyle: withFamily(
+                t.bottomNavigationBarTheme.unselectedLabelStyle),
+          ),
+          snackBarTheme: t.snackBarTheme.copyWith(
+            contentTextStyle: withFamily(t.snackBarTheme.contentTextStyle),
           ),
         );
     return MaterialApp(
@@ -105,16 +143,26 @@ class AioMyanmarCalendarApp extends StatelessWidget {
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(settings.fontScale),
+            textScaler: TextScaler.linear(settings.effectiveFontScale),
           ),
           child: child!,
         );
       },
-      theme: withFont(base).copyWith(
-        brightness: settings.darkMode ? Brightness.dark : Brightness.light,
-      ),
+      // Explicit light/dark overrides the palette brightness; 'system'
+      // leaves the palette's own brightness alone.
+      theme: (settings.themeMode == 'light' || settings.themeMode == 'dark')
+          ? withFont(base).copyWith(
+              brightness: settings.themeMode == 'dark'
+                  ? Brightness.dark
+                  : Brightness.light,
+            )
+          : withFont(base),
       darkTheme: withFont(base),
-      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: switch (settings.themeMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -122,7 +170,7 @@ class AioMyanmarCalendarApp extends StatelessWidget {
       ],
       supportedLocales: const [Locale('my'), Locale('en')],
       locale: Locale(settings.appLanguage),
-      home: const MainShell(),
+      home: settings.onboarded ? const MainShell() : const OnboardingScreen(),
     );
   }
 }
