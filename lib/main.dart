@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
 
 import 'ads/promo_banner.dart';
@@ -20,6 +20,7 @@ import 'screens/studio_screen.dart';
 import 'screens/views_screen.dart';
 import 'services/calendar_service.dart';
 import 'services/settings_service.dart';
+import 'services/widget_backend.dart';
 import 'services/widget_service.dart';
 import 'themes/app_themes.dart';
 
@@ -46,9 +47,14 @@ void main() async {
     ),
   );
   // Push today's data to the home widgets, and honour widget taps.
-  unawaited(WidgetService.updateTodayWidget());
-  unawaited(HomeWidget.initiallyLaunchedFromHomeWidget().then(_handleWidgetUri));
-  HomeWidget.widgetClicked.listen(_handleWidgetUri);
+  // Web has no home widgets — skip the whole block there.
+  if (!kIsWeb) {
+    unawaited(WidgetService.updateTodayWidget());
+    unawaited(
+      HomeWidget.initiallyLaunchedFromHomeWidget().then(_handleWidgetUri),
+    );
+    HomeWidget.widgetClicked.listen(_handleWidgetUri);
+  }
 }
 
 class AioMyanmarCalendarApp extends StatelessWidget {
@@ -71,47 +77,46 @@ class AioMyanmarCalendarApp extends StatelessWidget {
     // wrong (and renders as tofu/Ahem in golden tests).
     final fontFamily = settings.effectiveFontFamily;
     final fallback = settings.fontFamilyFallback;
-    TextStyle? withFamily(TextStyle? s) => s?.apply(
-          fontFamily: fontFamily,
-          fontFamilyFallback: fallback,
-        );
+    TextStyle? withFamily(TextStyle? s) =>
+        s?.apply(fontFamily: fontFamily, fontFamilyFallback: fallback);
     ThemeData withFont(ThemeData t) => t.copyWith(
-          textTheme: t.textTheme.apply(
-            fontFamily: fontFamily,
-            fontFamilyFallback: fallback,
-          ),
-          primaryTextTheme: t.primaryTextTheme.apply(
-            fontFamily: fontFamily,
-            fontFamilyFallback: fallback,
-          ),
-          appBarTheme: t.appBarTheme.copyWith(
-            titleTextStyle: withFamily(t.appBarTheme.titleTextStyle),
-          ),
-          listTileTheme: t.listTileTheme.copyWith(
-            titleTextStyle: withFamily(t.listTileTheme.titleTextStyle),
-            subtitleTextStyle:
-                withFamily(t.listTileTheme.subtitleTextStyle),
-          ),
-          inputDecorationTheme: t.inputDecorationTheme.copyWith(
-            hintStyle: withFamily(t.inputDecorationTheme.hintStyle),
-            labelStyle: withFamily(t.inputDecorationTheme.labelStyle),
-            floatingLabelStyle:
-                withFamily(t.inputDecorationTheme.floatingLabelStyle),
-          ),
-          chipTheme: t.chipTheme.copyWith(
-            labelStyle: withFamily(t.chipTheme.labelStyle),
-          ),
-          bottomNavigationBarTheme:
-              t.bottomNavigationBarTheme.copyWith(
-            selectedLabelStyle:
-                withFamily(t.bottomNavigationBarTheme.selectedLabelStyle),
-            unselectedLabelStyle: withFamily(
-                t.bottomNavigationBarTheme.unselectedLabelStyle),
-          ),
-          snackBarTheme: t.snackBarTheme.copyWith(
-            contentTextStyle: withFamily(t.snackBarTheme.contentTextStyle),
-          ),
-        );
+      textTheme: t.textTheme.apply(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fallback,
+      ),
+      primaryTextTheme: t.primaryTextTheme.apply(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fallback,
+      ),
+      appBarTheme: t.appBarTheme.copyWith(
+        titleTextStyle: withFamily(t.appBarTheme.titleTextStyle),
+      ),
+      listTileTheme: t.listTileTheme.copyWith(
+        titleTextStyle: withFamily(t.listTileTheme.titleTextStyle),
+        subtitleTextStyle: withFamily(t.listTileTheme.subtitleTextStyle),
+      ),
+      inputDecorationTheme: t.inputDecorationTheme.copyWith(
+        hintStyle: withFamily(t.inputDecorationTheme.hintStyle),
+        labelStyle: withFamily(t.inputDecorationTheme.labelStyle),
+        floatingLabelStyle: withFamily(
+          t.inputDecorationTheme.floatingLabelStyle,
+        ),
+      ),
+      chipTheme: t.chipTheme.copyWith(
+        labelStyle: withFamily(t.chipTheme.labelStyle),
+      ),
+      bottomNavigationBarTheme: t.bottomNavigationBarTheme.copyWith(
+        selectedLabelStyle: withFamily(
+          t.bottomNavigationBarTheme.selectedLabelStyle,
+        ),
+        unselectedLabelStyle: withFamily(
+          t.bottomNavigationBarTheme.unselectedLabelStyle,
+        ),
+      ),
+      snackBarTheme: t.snackBarTheme.copyWith(
+        contentTextStyle: withFamily(t.snackBarTheme.contentTextStyle),
+      ),
+    );
     return MaterialApp(
       title: 'AIO Myanmar Calendar',
       debugShowCheckedModeBanner: false,
@@ -201,7 +206,9 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: Column(
         children: [
-          Expanded(child: IndexedStack(index: _index, children: _pages)),
+          Expanded(
+            child: IndexedStack(index: _index, children: _pages),
+          ),
           // In-house AIO promos only — no third-party ad SDK.
           // Shown on Home and Holidays, above the bottom nav.
           if (_index == 0 || _index == 1) const PromoBanner(),
@@ -255,9 +262,7 @@ class _MainShellState extends State<MainShell> {
           decoration: BoxDecoration(
             color: theme.surface.withValues(alpha: 0.65),
             border: Border(
-              top: BorderSide(
-                color: theme.accent.withValues(alpha: 0.45),
-              ),
+              top: BorderSide(color: theme.accent.withValues(alpha: 0.45)),
             ),
           ),
           child: bar,
@@ -269,7 +274,7 @@ class _MainShellState extends State<MainShell> {
 
 /// Shared About navigation helper.
 void openAbout(BuildContext context) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen()));
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,8 +31,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
       if (_filter != null && h.type != _filter) return false;
       if (_query.isEmpty) return true;
       final q = _query.toLowerCase();
-      return h.nameMy.contains(_query) ||
-          h.nameEn.toLowerCase().contains(q);
+      return h.nameMy.contains(_query) || h.nameEn.toLowerCase().contains(q);
     }).toList();
     // Upcoming first; variable-date holidays (no fixed date) sort last.
     list = sortHolidaysByNextOccurrence(list, now);
@@ -66,12 +66,20 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-              children: [
-                _chip(my ? 'အားလုံး' : 'All', _filter == null, () => setState(() => _filter = null)),
-                ...HolidayType.values.map(
-                  (t) => _chip(_typeName(t, my), _filter == t, () => setState(() => _filter = t)),
-                ),
-              ],
+                children: [
+                  _chip(
+                    my ? 'အားလုံး' : 'All',
+                    _filter == null,
+                    () => setState(() => _filter = null),
+                  ),
+                  ...HolidayType.values.map(
+                    (t) => _chip(
+                      _typeName(t, my),
+                      _filter == t,
+                      () => setState(() => _filter = t),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -86,7 +94,10 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                 final next = nextOccurrence(h, now);
                 final isVariable = next == null;
                 return GlassCard(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   padding: EdgeInsets.zero,
                   child: ListTile(
                     leading: CircleAvatar(
@@ -110,10 +121,10 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                     subtitle: Text(
                       isVariable
                           ? (my
-                              ? 'ရက်စွဲ နှစ်စဉ် ပြောင်းလဲသည်'
-                              : 'Date announced annually')
+                                ? 'ရက်စွဲ နှစ်စဉ် ပြောင်းလဲသည်'
+                                : 'Date announced annually')
                           : '${next.day}/${next.month}/${next.year}'
-                              '${h.westernMonth != null ? '' : ' | ${my ? 'မြန်မာရက်' : 'Myanmar date'}'}',
+                                '${h.westernMonth != null ? '' : ' | ${my ? 'မြန်မာရက်' : 'Myanmar date'}'}',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: theme.onSurface.withValues(alpha: 0.85),
@@ -145,6 +156,22 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                           if (!isVariable)
                             FilledButton(
                               onPressed: () async {
+                                // Web has no local notifications.
+                                if (kIsWeb) {
+                                  if (dialogCtx.mounted) {
+                                    Navigator.pop(dialogCtx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          my
+                                              ? 'Web ဗားရှင်းတွင် သတိပေးချက် မရနိုင်ပါ'
+                                              : 'Reminders are not available in the web version',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
                                 final settings = context.read<AppSettings>();
                                 await NotificationService.scheduleAt(
                                   id: 8000 + h.id.hashCode.abs() % 1000,
@@ -162,14 +189,18 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                                   Navigator.pop(dialogCtx);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(my
-                                          ? 'တစ်ရက်ကြို သတိပေးမည်'
-                                          : 'Reminder set for the day before'),
+                                      content: Text(
+                                        my
+                                            ? 'တစ်ရက်ကြို သတိပေးမည်'
+                                            : 'Reminder set for the day before',
+                                      ),
                                     ),
                                   );
                                 }
                               },
-                              child: Text(my ? 'တစ်ရက်ကြို သတိပေးမည်' : 'Remind me'),
+                              child: Text(
+                                my ? 'တစ်ရက်ကြို သတိပေးမည်' : 'Remind me',
+                              ),
                             ),
                         ],
                       ),
@@ -188,10 +219,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
-        label: Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         selected: selected,
         onSelected: (_) => onTap(),
       ),

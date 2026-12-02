@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'widget_service.dart';
 
 /// Persisted user preferences. No account, no backend — everything local.
 class AppSettings extends ChangeNotifier {
@@ -118,6 +122,10 @@ class AppSettings extends ChangeNotifier {
   Future<void> setTheme(String id) async {
     themeId = id;
     await _save(_kThemeId, id);
+    // Push the new theme's colours to the Android home widgets.
+    // Fire-and-forget: the sync never throws, and setTheme's behaviour
+    // (persist + notify) must not wait on it.
+    unawaited(WidgetService.syncThemeColours());
   }
 
   Future<void> setLayout(String id) async {
@@ -137,6 +145,9 @@ class AppSettings extends ChangeNotifier {
   Future<void> setThemeMode(String v) async {
     themeMode = (v == 'light' || v == 'dark') ? v : 'system';
     await _save(_kThemeMode, themeMode);
+    // Theme mode changes the resolved palette, so the widget colours
+    // may change too — same fire-and-forget sync as setTheme.
+    unawaited(WidgetService.syncThemeColours());
   }
 
   Future<void> setUsageStats(bool v) async {

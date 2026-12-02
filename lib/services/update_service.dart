@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// No remote check URL is configured yet: the update-check endpoint
@@ -35,24 +36,24 @@ class AppUpdateInfo {
 
   factory AppUpdateInfo.fromJson(Map<String, dynamic> json) {
     return AppUpdateInfo(
-      latestVersion: json['latestVersion'] as String? ??
+      latestVersion:
+          json['latestVersion'] as String? ??
           json['latest_version'] as String? ??
           '',
       latestBuildNumber: json['latestBuildNumber'] is int
           ? json['latestBuildNumber'] as int
           : int.tryParse(
-                  '${json['latestBuildNumber'] ?? json['latest_build_number'] ?? 0}') ??
-              0,
-      releaseNotes: json['releaseNotes'] as String? ??
+                  '${json['latestBuildNumber'] ?? json['latest_build_number'] ?? 0}',
+                ) ??
+                0,
+      releaseNotes:
+          json['releaseNotes'] as String? ??
           json['release_notes'] as String? ??
           '',
-      apkUrl:
-          json['apkUrl'] as String? ?? json['apk_url'] as String? ?? '',
-      releaseUrl: json['releaseUrl'] as String? ??
-          json['release_url'] as String? ??
-          '',
-      forceUpdate: json['forceUpdate'] == true ||
-          json['force_update'] == true,
+      apkUrl: json['apkUrl'] as String? ?? json['apk_url'] as String? ?? '',
+      releaseUrl:
+          json['releaseUrl'] as String? ?? json['release_url'] as String? ?? '',
+      forceUpdate: json['forceUpdate'] == true || json['force_update'] == true,
     );
   }
 
@@ -150,6 +151,10 @@ Future<AppUpdateInfo?> checkForUpdate({
   required int currentBuildNumber,
   String? updateCheckUrl,
 }) async {
+  // Web has no APK to install: the in-app update check is Android
+  // only and is skipped entirely here (the Settings row is hidden
+  // on web too — see settings_screen.dart).
+  if (kIsWeb) return null;
   final String url = (updateCheckUrl ?? kDefaultUpdateCheckUrl).trim();
   try {
     if (url.isNotEmpty) {
@@ -195,13 +200,14 @@ Future<AppUpdateInfo?> _checkCustomUrl(
   final int minBuild = _parseBuildNumber(
     decoded['min_build_number'] ?? decoded['minBuildNumber'],
   );
-  bool forceUpdate = decoded['force_update'] == true ||
-      decoded['forceUpdate'] == true;
+  bool forceUpdate =
+      decoded['force_update'] == true || decoded['forceUpdate'] == true;
   if (minBuild > 0 && currentBuildNumber < minBuild) {
     forceUpdate = true;
   }
 
-  final bool available = isUpdateAvailable(currentVersion, latestVersion) ||
+  final bool available =
+      isUpdateAvailable(currentVersion, latestVersion) ||
       (latestBuild > 0 && latestBuild > currentBuildNumber) ||
       forceUpdate;
   if (!available) return null;
@@ -212,8 +218,7 @@ Future<AppUpdateInfo?> _checkCustomUrl(
     releaseNotes:
         '${decoded['release_notes'] ?? decoded['releaseNotes'] ?? ''}',
     apkUrl: '${decoded['apk_url'] ?? decoded['apkUrl'] ?? ''}',
-    releaseUrl:
-        '${decoded['release_url'] ?? decoded['releaseUrl'] ?? ''}',
+    releaseUrl: '${decoded['release_url'] ?? decoded['releaseUrl'] ?? ''}',
     forceUpdate: forceUpdate,
   );
 }
@@ -259,7 +264,8 @@ Future<AppUpdateInfo?> _checkGitHubReleases({
     }
   }
 
-  final bool available = isUpdateAvailable(currentVersion, latestVersion) ||
+  final bool available =
+      isUpdateAvailable(currentVersion, latestVersion) ||
       (latestBuild > 0 && latestBuild > currentBuildNumber);
   if (!available) return null;
 

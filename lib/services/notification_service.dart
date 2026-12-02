@@ -1,7 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Local notifications only — holiday and event reminders, no server.
+///
+/// `flutter_local_notifications` has no web implementation, so every
+/// plugin-backed method below is a no-op on web (safe defaults:
+/// false / empty) and no notification code ever runs there. The pure
+/// trigger helpers ([reminderTrigger], [dayBeforeTrigger],
+/// [sameDayTrigger]) keep working on web — they are plain DateTime
+/// math with no plugin involvement.
 ///
 /// Reminder trigger times are pure functions (see [reminderTrigger],
 /// [dayBeforeTrigger]) so they are unit-testable without the plugin.
@@ -15,6 +23,8 @@ class NotificationService {
   static const String _alarmChannelName = 'AIO Calendar Alarms';
 
   static Future<void> init() async {
+    // No notification plugin on web.
+    if (kIsWeb) return;
     if (_ready) return;
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
@@ -30,16 +40,21 @@ class NotificationService {
   /// first. The exact-alarm permission is NOT requested here — it is
   /// only asked, with an explanation, when a reminder is set.
   static Future<bool> requestPermission() async {
+    // No notification permission to ask for on web.
+    if (kIsWeb) return false;
     try {
       await init();
       final android = _plugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (android != null) {
         return await android.requestNotificationsPermission() ?? false;
       }
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       if (ios != null) {
         return await ios.requestPermissions(
               alert: true,
@@ -59,6 +74,7 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    if (kIsWeb) return;
     await init();
     await _plugin.show(
       id,
@@ -81,9 +97,17 @@ class NotificationService {
     required int hour,
     required int minute,
   }) async {
+    if (kIsWeb) return;
     await init();
     final now = tz.TZDateTime.now(tz.local);
-    var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var when = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (when.isBefore(now)) when = when.add(const Duration(days: 1));
     await _plugin.zonedSchedule(
       id,
@@ -162,6 +186,7 @@ class NotificationService {
     required String body,
     required DateTime when,
   }) async {
+    if (kIsWeb) return false;
     if (when.isBefore(DateTime.now())) return false;
     await init();
     final tzWhen = tz.TZDateTime.from(when, tz.local);
@@ -179,17 +204,20 @@ class NotificationService {
   }
 
   static Future<void> cancel(int id) async {
+    if (kIsWeb) return;
     await init();
     await _plugin.cancel(id);
   }
 
   static Future<void> cancelAll() async {
+    if (kIsWeb) return;
     await init();
     await _plugin.cancelAll();
   }
 
   /// Pending notification requests (for the reminders list / debugging).
   static Future<List<PendingNotificationRequest>> pending() async {
+    if (kIsWeb) return <PendingNotificationRequest>[];
     await init();
     return _plugin.pendingNotificationRequests();
   }
@@ -216,6 +244,8 @@ class ReminderScheduler {
     required DateTime Function() nextFullMoonDate,
     required String Function(DateTime) holidayName,
   }) async {
+    // No notifications on web — nothing to schedule or cancel.
+    if (kIsWeb) return;
     if (holidayEnabled) {
       final date = nextHolidayDate();
       await NotificationService.scheduleAt(

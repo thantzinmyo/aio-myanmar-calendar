@@ -157,20 +157,27 @@ void main() {
   });
 
   group('Android widgets: live TextClock', () {
-    const layouts = [
-      'aio_widget_today',
+    // Only the Today widget keeps a ticking clock (Alexander, 2026-12-02):
+    // the other widgets dropped their TextClock for a cleaner look and
+    // less battery use.
+    test('aio_widget_today has a TextClock showing 12-hour time', () {
+      final xml = File(
+        'android/app/src/main/res/layout/aio_widget_today.xml',
+      ).readAsStringSync();
+      expect(xml, contains('TextClock'));
+      expect(xml, contains('android:format24Hour="hh:mm:ss a"'));
+      expect(xml, contains('android:format12Hour="hh:mm:ss a"'));
+    });
+    for (final name in [
       'aio_widget_moon',
       'aio_widget_week',
       'aio_widget_countdown',
-    ];
-    for (final name in layouts) {
-      test('$name has a TextClock showing 12-hour time', () {
+    ]) {
+      test('$name has no TextClock (clock lives on Today only)', () {
         final xml = File(
           'android/app/src/main/res/layout/$name.xml',
         ).readAsStringSync();
-        expect(xml, contains('TextClock'));
-        expect(xml, contains('android:format24Hour="hh:mm:ss a"'));
-        expect(xml, contains('android:format12Hour="hh:mm:ss a"'));
+        expect(xml, isNot(contains('TextClock')));
       });
     }
   });

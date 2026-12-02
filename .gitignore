@@ -32,3 +32,6 @@ ios/Flutter/App.framework/
 
 # Font inbox — reference only (156 TTFs, 47 MB), never bundled in the app.
 fonts-inbox/
+
+.metadata
+*.iml

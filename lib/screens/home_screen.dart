@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +8,7 @@ import '../data/holidays.dart';
 import '../layouts/grid_layouts.dart';
 import '../services/calendar_service.dart';
 import '../services/event_service.dart';
+import '../services/install_service.dart';
 import '../services/notes_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
@@ -28,6 +32,13 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime? _selected;
   List<DateTime> _eventDays = [];
   final _eventService = EventService();
+  // One-tap PWA install (web only): Chrome fires beforeinstallprompt
+  // shortly after load, sometimes after the first paint, so the screen
+  // polls briefly instead of checking once in initState.
+  bool _canInstall = false;
+  bool _installing = false;
+  Timer? _installPoll;
+  int _installPollTries = 0;
 
   @override
   void initState() {
@@ -36,6 +47,53 @@ class _HomeScreenState extends State<HomeScreen> {
     _shownMonth = DateTime(now.year, now.month);
     _selected = DateTime(now.year, now.month, now.day);
     _loadEvents();
+    if (kIsWeb) _startInstallPoll();
+  }
+
+  @override
+  void dispose() {
+    _installPoll?.cancel();
+    super.dispose();
+  }
+
+  void _startInstallPoll() {
+    if (_checkInstall()) return;
+    _installPoll = Timer.periodic(const Duration(seconds: 2), (_) {
+      _installPollTries++;
+      if (_checkInstall() || _installPollTries >= 15) {
+        _installPoll?.cancel();
+        _installPoll = null;
+      }
+    });
+  }
+
+  /// Re-reads the stored install prompt; returns true when installable.
+  bool _checkInstall() {
+    final can = InstallService.canInstall;
+    if (can != _canInstall && mounted) {
+      setState(() => _canInstall = can);
+    }
+    return can;
+  }
+
+  Future<void> _promptInstall(bool my) async {
+    if (_installing) return;
+    setState(() => _installing = true);
+    final outcome = await InstallService.promptInstall();
+    if (!mounted) return;
+    setState(() {
+      _installing = false;
+      // The prompt is one-shot: after it is shown the stored event is
+      // cleared, so the button hides itself.
+      _canInstall = InstallService.canInstall;
+    });
+    if (outcome == 'accepted') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(my ? 'App Install လုပ်ပြီးပါပြီ' : 'App installed'),
+        ),
+      );
+    }
   }
 
   Future<void> _loadEvents() async {
@@ -118,6 +176,10 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(12),
         children: [
           _todayHero(theme, today, my),
+          if (kIsWeb && _canInstall) ...[
+            const SizedBox(height: 12),
+            _installButton(theme, my),
+          ],
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -189,14 +251,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final fullIn = nextFull == null
         ? null
         : nextFull.difference(DateTime.now()).inDays;
+    // Hero fill differs by theme (frosted gold for glass, solid primary
+    // otherwise) — hero text must be readable on BOTH. Hardcoded dark
+    // text was unreadable on 7/14 themes (dark primaries: Royal 1.47,
+    // Lacquer 1.74, ...). textOn() picks dark-on-light / white-on-dark.
+    final heroFill =
+        theme.isGlass ? const Color(0xFFD4AF37) : theme.primary;
+    final heroText = textOn(heroFill);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           my ? 'ဒီနေ့' : 'Today',
           // Dark text on the gold hero card: gold-on-gold was unreadable.
-          style: const TextStyle(
-            color: Color(0xFF5C4300),
+          style: TextStyle(
+            color: heroText,
             fontSize: 13,
             fontWeight: FontWeight.bold,
           ),
@@ -206,28 +275,28 @@ class _HomeScreenState extends State<HomeScreen> {
           today.formattedMyanmar.isNotEmpty
               ? today.formattedMyanmar
               : '${today.myanmarYear} ${myanmarMonthNamesMy[today.myanmarMonth - 1]} ${today.myanmarDay} ရက်',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF1A1A1A),
+            color: heroText,
           ),
         ),
         Text(
           '${DateTime.now().day} ${_monthName(DateTime.now().month, my)} ${DateTime.now().year}',
-          style: const TextStyle(
-            color: Color(0xFF333333),
+          style: TextStyle(
+            color: heroText,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 4),
         Row(
           children: [
-            const Icon(Icons.schedule, size: 14, color: Color(0xFF5C4300)),
+            Icon(Icons.schedule, size: 14, color: heroText),
             const SizedBox(width: 4),
             LiveClock(
               label: my ? 'အချိန်' : 'Time',
-              style: const TextStyle(
-                color: Color(0xFF333333),
+              style: TextStyle(
+                color: heroText,
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
               ),
@@ -236,11 +305,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         if (today.isSabbath)
           Chip(
+            // Inverted pill: hero-text fill with hero-fill label, so the
+            // Sabbath badge is readable on every theme (the default chip
+            // background is dark in dark themes, where dark text vanished).
+            backgroundColor: heroText,
             label: Text(
               my ? 'ဥပုသ် နေ့' : 'Sabbath day',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1A1A1A),
+                color: heroFill,
               ),
             ),
           ),
@@ -249,8 +322,8 @@ class _HomeScreenState extends State<HomeScreen> {
             my
                 ? 'လပြည့်နေ့အထိ $fullIn ရက် လိုပါသေးတယ်'
                 : '$fullIn days to full moon',
-            style: const TextStyle(
-              color: Color(0xFF333333),
+            style: TextStyle(
+              color: heroText,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -259,15 +332,54 @@ class _HomeScreenState extends State<HomeScreen> {
     // Soft Glass: frosted gold-tinted hero; other themes: solid gold card.
     if (theme.isGlass) {
       return GlassCard(
-        color: const Color(0xFFD4AF37),
+        color: heroFill,
         child: content,
       );
     }
     return Card(
-      color: theme.primary,
+      color: heroFill,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: content,
+      ),
+    );
+  }
+
+  /// One-tap PWA install button (web only, shown only while Chrome
+  /// holds a deferred install prompt). Gold fill + readable text, the
+  /// same treatment as the hero card, so it fits the Soft Glass look.
+  Widget _installButton(CalendarTheme theme, bool my) {
+    final fill = theme.primary;
+    final fg = textOn(fill);
+    return GlassCard(
+      color: fill,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      borderRadius: 16,
+      child: InkWell(
+        onTap: _installing ? null : () => _promptInstall(my),
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_installing)
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+              )
+            else
+              Icon(Icons.download, color: fg),
+            const SizedBox(width: 8),
+            Text(
+              my ? 'App Install လုပ်မယ်' : 'Install App',
+              style: TextStyle(
+                color: fg,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

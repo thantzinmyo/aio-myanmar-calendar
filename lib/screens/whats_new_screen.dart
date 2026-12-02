@@ -23,6 +23,17 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.1.0',
+    date: 'December 2026',
+    headline: 'Widgets screen, Theme screen, and contrast fixes.',
+    points: <String>[
+      'New Widgets screen: see all four home-screen widgets — Today, Moon, Week and Countdown — and tap one to pin it to your home screen.',
+      'New dedicated Theme screen: pick from all 14 themes with a live preview, and switch Light, Dark or System mode in one place.',
+      'Home-screen widgets now follow the app theme colours.',
+      'Theme contrast fixes: text that was pale or unreadable on some themes (gold on light themes, the reset row, the Lotus Sabbath mark) is now crisp on every theme.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.0.0',
     date: 'December 2026',
     headline: 'First release — the whole calendar, offline.',

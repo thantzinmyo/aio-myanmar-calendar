@@ -289,7 +289,7 @@ const List<CalendarTheme> allCalendarThemes = <CalendarTheme>[
     background: Color(0xFFFDF0F5),
     surface: Color(0xFFFFFFFF),
     onSurface: Color(0xFF33101F),
-    sabbathColor: Color(0xFFEC407A),
+    sabbathColor: Color(0xFFAD1457), // was EC407A (3.76 vs surface) — now the deep primary, readable as text too
     holidayColor: Color(0xFFC62828),
     todayColor: Color(0xFFAD1457),
     isDark: false,
@@ -310,9 +310,13 @@ CalendarTheme themeById(String id) {
 /// (CircleAvatar day numbers, the Week "today" row, the Merit summary
 /// card) where the theme's onSurface would be unreadable — e.g. dark
 /// text on the Ruby primary, or light text on a gold accent.
-/// The 0.179 cut is where black and white text tie (contrast ~4.5 each);
-/// above it black wins, below it white wins.
-Color textOn(Color bg) => bg.computeLuminance() > 0.179
+/// The 0.183 cut is where black (#1A1A1A, luminance 0.0103) and white
+/// tie; above it black wins, below it white wins. (The old 0.179 cut
+/// assumed pure-black text — it picked black for Thingyan's Sabbath
+/// teal 0xFF00838F, luminance 0.1822, where black is 3.85 but white
+/// is 4.52.) Fills with luminance 0.183–0.211 reach 4.5 with neither
+/// colour; no palette fill sits in that band.
+Color textOn(Color bg) => bg.computeLuminance() > 0.183
     ? const Color(0xFF1A1A1A)
     : Colors.white;
 

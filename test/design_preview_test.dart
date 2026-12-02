@@ -14,7 +14,9 @@ import 'package:aio_myanmar_calendar/screens/holidays_screen.dart';
 import 'package:aio_myanmar_calendar/screens/home_screen.dart';
 import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
 import 'package:aio_myanmar_calendar/screens/studio_screen.dart';
+import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/screens/views_screen.dart';
+import 'package:aio_myanmar_calendar/screens/widgets_screen.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
 import 'package:aio_myanmar_calendar/themes/app_themes.dart';
 import 'package:aio_myanmar_calendar/widgets/live_clock.dart';
@@ -212,6 +214,16 @@ void main() {
   testWidgets('design: settings', (tester) async {
     final s = await _settings();
     await shot(tester, 'settings', const SettingsScreen(), s);
+  });
+
+  testWidgets('design: theme screen', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'theme', const ThemeScreen(), s);
+  });
+
+  testWidgets('design: widgets screen', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'widgets', const WidgetsScreen(), s);
   });
 
   testWidgets('design: settings font size section', (tester) async {

@@ -1,17 +1,16 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../layouts/grid_layouts.dart';
+import '../services/platform_file.dart';
 import '../services/settings_service.dart';
 import '../studio/studio_templates.dart';
 import '../themes/app_themes.dart';
@@ -265,16 +264,24 @@ class _StudioScreenState extends State<StudioScreen> {
   }) async {
     final bytes = await _capturePng();
     if (bytes == null || !context.mounted) return;
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/aio-calendar-$_year-$_month.$fmt');
-    await file.writeAsBytes(bytes);
+    // On Android the PNG is written to a temp file and shared/saved
+    // from there; on web it is downloaded in the browser instead
+    // (see services/platform_file.dart) — no `dart:io` either way.
+    final filename = 'aio-calendar-$_year-$_month.$fmt';
+    final path = await saveBytesToTempFile(
+      bytes,
+      filename,
+      mimeType: 'image/png',
+    );
     if (share) {
-      await Share.shareXFiles([XFile(file.path)], text: 'AIO Myanmar Calendar');
+      await shareFile(path, text: 'AIO Myanmar Calendar');
     } else {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Saved: ${file.path}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(kIsWeb ? 'Downloaded: $filename' : 'Saved: $path'),
+        ),
+      );
     }
   }
 

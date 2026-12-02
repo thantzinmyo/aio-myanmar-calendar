@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../services/settings_service.dart';
+import '../themes/app_themes.dart';
 import '../widgets/glass_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'whats_new_screen.dart';
@@ -45,13 +48,27 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-          const Center(child: Text('Version 1.0.0+1')),
+          const Center(child: Text('Version 1.1.0+2')),
           const SizedBox(height: 8),
-          const Center(
-            child: Text(
-              'AIO HUB PSM\nPremium Service Myanmar',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFD4AF37)),
+          Center(
+            child: Builder(
+              builder: (context) {
+                // Contrast fix: raw gold D4AF37 is 2.10 vs a light surface
+                // (unreadable on all 6 light themes); accentText is the
+                // dark-gold / pale-gold text form of the same accent.
+                final theme = themeById(
+                  context.watch<AppSettings>().themeId,
+                );
+                return Text(
+                  'AIO HUB PSM\nPremium Service Myanmar',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: theme.accentText,
+                  ),
+                );
+              },
             ),
           ),
           const Center(
@@ -154,7 +171,7 @@ class AboutScreen extends StatelessWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.0.0+1',
+                applicationVersion: '1.1.0+2',
               ),
             ),
           ),

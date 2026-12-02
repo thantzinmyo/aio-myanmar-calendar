@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -64,10 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (!_isSummary)
             Text(
               my ? 'အဆင့် ${_step + 1} / 4' : 'Step ${_step + 1} of 4',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           const SizedBox(height: 16),
           if (_step == 0) _languageStep(settings, my),
@@ -116,10 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       padding: EdgeInsets.zero,
       child: ListTile(
         key: key,
-        title: Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         trailing: selected
             ? const Icon(Icons.check_circle, color: Colors.green)
             : const Icon(Icons.circle_outlined),
@@ -255,7 +250,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   color: t.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: selected ? t.accent : t.accent.withValues(alpha: 0.35),
+                    color: selected
+                        ? t.accent
+                        : t.accent.withValues(alpha: 0.35),
                     width: selected ? 2.5 : 1,
                   ),
                 ),
@@ -265,10 +262,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 10,
-                      backgroundColor: t.primary,
-                    ),
+                    CircleAvatar(radius: 10, backgroundColor: t.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -383,7 +377,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: FilledButton(
             key: const Key('onboarding_allow_notifications'),
             onPressed: () async {
-              await NotificationService.requestPermission();
+              // No notification permission to ask for on web.
+              if (!kIsWeb) await NotificationService.requestPermission();
               await settings.setNotifications(true);
               _next();
             },
@@ -419,14 +414,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final calLang = settings.calendarLanguage == 'en'
         ? 'English'
         : settings.calendarLanguage == 'zawgyi'
-            ? 'Zawgyi'
-            : 'မြန်မာ';
+        ? 'Zawgyi'
+        : 'မြန်မာ';
     final mode = settings.themeMode == 'light'
         ? (my ? 'အလင်း' : 'Light')
         : settings.themeMode == 'dark'
-            ? (my ? 'အမှောင်' : 'Dark')
-            : (my ? 'စနစ်' : 'System');
-    String onOff(bool v) => v ? (my ? 'ဖွင့်ထားသည်' : 'On') : (my ? 'ပိတ်ထားသည်' : 'Off');
+        ? (my ? 'အမှောင်' : 'Dark')
+        : (my ? 'စနစ်' : 'System');
+    String onOff(bool v) =>
+        v ? (my ? 'ဖွင့်ထားသည်' : 'On') : (my ? 'ပိတ်ထားသည်' : 'Off');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -445,19 +441,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               _summaryRow(my ? 'App ဘာသာစကား' : 'App language', appLang),
               _summaryRow(
-                  my ? 'ပြက္ခဒိန် ဘာသာစကား' : 'Calendar language', calLang),
+                my ? 'ပြက္ခဒိန် ဘာသာစကား' : 'Calendar language',
+                calLang,
+              ),
               _summaryRow(my ? 'Theme ပုံစံ' : 'Theme mode', mode),
               _summaryRow(
-                  my ? 'အရောင်' : 'Colour theme', my ? theme.nameMy : theme.nameEn),
+                my ? 'အရောင်' : 'Colour theme',
+                my ? theme.nameMy : theme.nameEn,
+              ),
               _summaryRow(
-                  my ? 'အသုံးပြုမှု စာရင်းအင်း' : 'Usage statistics',
-                  onOff(settings.usageStats)),
+                my ? 'အသုံးပြုမှု စာရင်းအင်း' : 'Usage statistics',
+                onOff(settings.usageStats),
+              ),
               _summaryRow(
-                  my ? 'Crash အစီရင်ခံစာ' : 'Crash reports',
-                  onOff(settings.crashReports)),
+                my ? 'Crash အစီရင်ခံစာ' : 'Crash reports',
+                onOff(settings.crashReports),
+              ),
               _summaryRow(
-                  my ? 'သတိပေးချက်များ' : 'Reminders',
-                  onOff(settings.notificationsEnabled)),
+                my ? 'သတိပေးချက်များ' : 'Reminders',
+                onOff(settings.notificationsEnabled),
+              ),
             ],
           ),
         ),

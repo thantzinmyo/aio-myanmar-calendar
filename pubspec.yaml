@@ -1,7 +1,7 @@
 name: aio_myanmar_calendar
 description: "AIO Myanmar Calendar — Myanmar and Western dates side by side, moon phases, astrology, holidays, events, and printable calendars. Made by AIO HUB PSM."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.8.0
@@ -25,6 +25,9 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   timezone: ^0.10.0
   home_widget: ^0.9.0
+  # Web only: browser downloads for backup/studio exports
+  # (lib/services/platform_file_web.dart). No Android impact.
+  web: ^1.1.1
   flutter_launcher_icons: ^0.14.3
   # Upgraded together with share_plus 13.3.1 (2026-12-02): both need win32 6.x.
   # file_picker 13.x uses android_file_picker, which honours

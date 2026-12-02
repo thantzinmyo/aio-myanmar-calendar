@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
 import 'package:aio_myanmar_calendar/themes/app_themes.dart';
 import 'package:aio_myanmar_calendar/widgets/glass_card.dart';
@@ -117,6 +118,120 @@ void main() {
         expect(input.labelStyle!.color!.a, greaterThanOrEqualTo(0.75));
       });
     }
+  });
+
+  group('theme screen and dialog gaps (2026-12-02 audit)', () {
+    for (final theme in allCalendarThemes) {
+      test('${theme.id}: sabbath colour readable as text on surface', () {
+        // The Widgets Today preview and the Theme screen use
+        // sabbathColor as secondary text. Lotus was 3.76 (EC407A) —
+        // fixed to its deep primary AD1457 (5.87).
+        expect(_contrast(theme.sabbathColor, theme.surface),
+            greaterThanOrEqualTo(4.5),
+            reason: 'sabbathColor vs surface');
+      });
+
+      test('${theme.id}: textOn readable on every fill colour', () {
+        // Highlighted cells / badges sit on solid today, sabbath and
+        // holiday fills with textOn() text. The old textOn test only
+        // covered accent/primary fills.
+        for (final fill in [
+          theme.todayColor,
+          theme.sabbathColor,
+          theme.holidayColor,
+        ]) {
+          expect(_contrast(textOn(fill), fill), greaterThanOrEqualTo(4.5),
+              reason: '${theme.id} textOn($fill)');
+        }
+      });
+
+      test('${theme.id}: dialog surface readable', () {
+        // Confirm/reset dialogs and pickers sit on the dialog surface
+        // with onSurface text (GlassAlertDialog inherits it).
+        final data = toThemeData(theme);
+        expect(
+          _contrast(theme.onSurface,
+              data.dialogTheme.backgroundColor ?? theme.surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'onSurface vs dialog background',
+        );
+      });
+
+      test('${theme.id}: derived onSurfaceVariant readable', () {
+        // The What's New date line and the Settings font preview use
+        // colorScheme.onSurfaceVariant (seed-derived, not a palette
+        // colour) — measured 8.43+ on every theme; lock it in.
+        final data = toThemeData(theme);
+        expect(
+          _contrast(data.colorScheme.onSurfaceVariant, theme.surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'onSurfaceVariant vs surface',
+        );
+        expect(
+          _contrast(data.colorScheme.onSecondaryContainer,
+              data.colorScheme.secondaryContainer),
+          greaterThanOrEqualTo(4.5),
+          reason: 'segmented-button selected label vs fill',
+        );
+      });
+
+      test('${theme.id}: selected chip label readable on blended fill',
+          () {
+        // chipTheme.selectedColor is accent at 0.35 over the surface
+        // with an onSurface label — the old Settings chips used a
+        // SOLID accent fill with an onSurface label instead (1.27 on
+        // Pagoda). Blend it the way Flutter does and check the label.
+        Color blend(Color fg, double alpha, Color bg) => Color.fromRGBO(
+          ((fg.r * alpha + bg.r * (1 - alpha)) * 255).round(),
+          ((fg.g * alpha + bg.g * (1 - alpha)) * 255).round(),
+          ((fg.b * alpha + bg.b * (1 - alpha)) * 255).round(),
+          1,
+        );
+        final selectedBg = blend(theme.accent, 0.35, theme.surface);
+        expect(_contrast(theme.onSurface, selectedBg),
+            greaterThanOrEqualTo(4.5),
+            reason: 'onSurface vs blended selected-chip fill');
+      });
+    }
+
+    testWidgets('theme screen hero uses textOn(primary), not dark text',
+        (tester) async {
+      // Regression test for the Home hero bug, locked in on the new
+      // screen: hardcoded 0xFF1A1A1A on theme.primary is 1.47 on Royal
+      // and below 4.5 on 7 of 14 themes. The preview hero must use
+      // textOn(primary) on every theme.
+      for (final id in ['royal', 'lacquer', 'emerald', 'soft_glass']) {
+        final theme = themeById(id);
+        final settings = AppSettings()
+          ..themeId = id
+          ..appLanguage = 'en';
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppSettings>.value(
+            value: settings,
+            child: MaterialApp(
+              theme: toThemeData(theme),
+              home: const ThemeScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        final dateText = tester.widget<Text>(
+          find.textContaining(' / '),
+        );
+        expect(dateText.style?.color, textOn(theme.primary),
+            reason: '$id hero date must use textOn(primary)');
+        // The sample button's label colour comes from the button
+        // style (foregroundColor), not the label Text's own style.
+        final button = tester.widget<FilledButton>(
+          find.byType(FilledButton),
+        );
+        expect(
+          button.style?.foregroundColor?.resolve({}),
+          textOn(theme.accent),
+          reason: '$id sample button label must use textOn(accent)',
+        );
+      }
+    });
   });
 
   group('Soft Glass opacity', () {

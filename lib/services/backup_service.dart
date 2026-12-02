@@ -3,13 +3,17 @@
 // Everything stays on the device: export shares a file the user
 // chooses where to keep, import reads a file the user picks.
 // No account, no server, nothing is uploaded anywhere.
+//
+// Platform split: on Android the export is written to a temp file
+// and opened in the system share sheet; on web it triggers a
+// browser download instead (see `platform_file.dart` — the export
+// never touches `dart:io`, so the web build compiles). Import uses
+// `file_picker`, which returns bytes on web, so it works unchanged.
 
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../models/calendar_event.dart';
 import '../models/day_note.dart';
@@ -17,6 +21,7 @@ import '../models/merit_entry.dart';
 import 'event_service.dart';
 import 'merit_service.dart';
 import 'notes_service.dart';
+import 'platform_file.dart';
 import 'settings_service.dart';
 
 /// Identifies a genuine AIO Myanmar Calendar backup file.
@@ -78,14 +83,14 @@ class BackupReminders {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'holidayEnabled': holidayEnabled,
-        'holidayHour': holidayHour,
-        'holidayMinute': holidayMinute,
-        'sabbathEnabled': sabbathEnabled,
-        'sabbathHour': sabbathHour,
-        'sabbathMinute': sabbathMinute,
-        'moonEnabled': moonEnabled,
-      };
+    'holidayEnabled': holidayEnabled,
+    'holidayHour': holidayHour,
+    'holidayMinute': holidayMinute,
+    'sabbathEnabled': sabbathEnabled,
+    'sabbathHour': sabbathHour,
+    'sabbathMinute': sabbathMinute,
+    'moonEnabled': moonEnabled,
+  };
 
   factory BackupReminders.fromJson(Map<String, dynamic> json) {
     int hour(Object? v, int fallback) {
@@ -146,8 +151,7 @@ class BackupService {
       'format': kBackupFormat,
       'version': kBackupVersion,
       'app': kBackupAppId,
-      'exportedAt':
-          (exportedAt ?? DateTime.now()).toIso8601String(),
+      'exportedAt': (exportedAt ?? DateTime.now()).toIso8601String(),
       'data': <String, dynamic>{
         'events': events.map((e) => e.toJson()).toList(),
         'notes': notes.map((n) => n.toJson()).toList(),
@@ -182,8 +186,7 @@ class BackupService {
       );
     }
     final version = decoded['version'];
-    final versionNumber =
-        version is int ? version : int.tryParse('$version');
+    final versionNumber = version is int ? version : int.tryParse('$version');
     if (versionNumber == null) {
       throw const BackupException(
         'This backup file has no version number, so it cannot be restored.',
@@ -225,16 +228,11 @@ class BackupService {
     }
 
     final reminders = data['reminders'] is Map<String, dynamic>
-        ? BackupReminders.fromJson(
-            data['reminders'] as Map<String, dynamic>,
-          )
+        ? BackupReminders.fromJson(data['reminders'] as Map<String, dynamic>)
         : const BackupReminders();
 
     return BackupData(
-      events: readList<CalendarEvent>(
-        data['events'],
-        CalendarEvent.fromJson,
-      ),
+      events: readList<CalendarEvent>(data['events'], CalendarEvent.fromJson),
       notes: readList<DayNote>(data['notes'], DayNote.fromJson),
       merit: readList<MeritEntry>(data['merit'], MeritEntry.fromJson),
       reminders: reminders,
@@ -244,11 +242,14 @@ class BackupService {
 
   // ------------------------------------------------------------------
   // Export: gather data, write one JSON file, open the share sheet.
+  // On web the file is downloaded in the browser instead (see
+  // `platform_file.dart`); the JSON bytes are identical either way.
   // ------------------------------------------------------------------
 
-  /// Exports everything to a temp .json file and opens the system
-  /// share sheet so the user can save or send it. Returns the file
-  /// path that was shared.
+  /// Exports everything to a .json file and opens the system share
+  /// sheet so the user can save or send it (on web: downloads the
+  /// file in the browser). Returns the file path that was shared
+  /// (on web: the downloaded file name).
   Future<String> exportBackup({
     required EventService eventService,
     required NotesService notesService,
@@ -272,25 +273,28 @@ class BackupService {
         moonEnabled: settings.moonReminderEnabled,
       ),
     );
-    final dir = await getTemporaryDirectory();
     final now = DateTime.now();
-    final stamp = '${now.year}${now.month.toString().padLeft(2, '0')}'
+    final stamp =
+        '${now.year}${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}-'
         '${now.hour.toString().padLeft(2, '0')}'
         '${now.minute.toString().padLeft(2, '0')}';
-    final file = File(
-      '${dir.path}/aio-myanmar-calendar-backup-$stamp.json',
+    final filename = 'aio-myanmar-calendar-backup-$stamp.json';
+    final path = await saveBytesToTempFile(
+      Uint8List.fromList(
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(doc)),
+      ),
+      filename,
+      mimeType: 'application/json',
     );
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(doc),
-    );
-    await Share.shareXFiles(
-      [XFile(file.path)],
-      text: 'AIO Myanmar Calendar backup — '
+    await shareFile(
+      path,
+      text:
+          'AIO Myanmar Calendar backup — '
           '${events.length} events, ${notes.length} notes, '
           '${merit.length} merit entries.',
     );
-    return file.path;
+    return path;
   }
 
   // ------------------------------------------------------------------
