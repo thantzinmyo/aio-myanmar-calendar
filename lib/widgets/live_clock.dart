@@ -9,16 +9,20 @@ import 'package:flutter/material.dart';
 /// when the device timezone is set differently.
 ///
 /// [formatHms] is pure and unit-tested; [LiveClock] ticks every second.
+/// Time is always shown in 12-hour format with AM/PM (e.g. 6:13:22 PM).
 String formatHms(DateTime dt) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(dt.hour)}:${two(dt.minute)}:${two(dt.second)}';
+  final period = dt.hour < 12 ? 'AM' : 'PM';
+  var hour12 = dt.hour % 12;
+  if (hour12 == 0) hour12 = 12;
+  return '$hour12:${two(dt.minute)}:${two(dt.second)} $period';
 }
 
 /// Current time in Myanmar Standard Time.
 DateTime myanmarNow() =>
     DateTime.now().toUtc().add(const Duration(hours: 6, minutes: 30));
 
-/// A text clock that ticks every second, formatted HH:MM:SS.
+/// A text clock that ticks every second, formatted 12-hour (h:mm:ss AM/PM).
 ///
 /// Tests set [debugFrozenTime] so golden screenshots are deterministic;
 /// the production app never sets it.

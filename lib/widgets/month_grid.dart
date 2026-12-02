@@ -105,9 +105,11 @@ class MonthGrid extends StatelessWidget {
             child: Text(
               daysMy[i],
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: theme.accent,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                // Contrast pass: raw accent is pale gold on light glass
+                // (contrast ~2.1); accentText is the dark-gold text form.
+                color: theme.accentText,
               ),
             ),
           ),
@@ -174,14 +176,15 @@ class _DayCell extends StatelessWidget {
         layout.style == GridLayoutStyle.minimal;
     Color? bg;
     if (isToday) {
-      bg = theme.todayColor.withValues(alpha: 0.25);
+      bg = theme.todayColor.withValues(alpha: 0.35);
     } else if (layout.tintByAstrology && myanmar.isSabbath) {
-      bg = theme.sabbathColor.withValues(alpha: 0.18);
+      bg = theme.sabbathColor.withValues(alpha: 0.25);
     } else if (layout.tintByAstrology && isHoliday) {
-      bg = theme.holidayColor.withValues(alpha: 0.15);
+      bg = theme.holidayColor.withValues(alpha: 0.22);
     }
-    // Soft Glass: every day cell is a faint glass tile, not a flat cell.
-    bg ??= theme.isGlass ? theme.surface.withValues(alpha: 0.4) : null;
+    // Soft Glass: every day cell is a glass tile, not a flat cell.
+    // Raised 0.4 -> 0.75 so the number/sub-date stay crisp.
+    bg ??= theme.isGlass ? theme.surface.withValues(alpha: 0.75) : null;
     final showMoon = layout.showMoon && !compact;
     return InkWell(
       onTap: onTap,
@@ -197,8 +200,8 @@ class _DayCell extends StatelessWidget {
                   ? Border.all(color: theme.todayColor, width: 1.5)
                   : theme.isGlass
                       ? Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 0.5,
+                          color: theme.accent.withValues(alpha: 0.6),
+                          width: 1,
                         )
                       : null,
         ),
@@ -209,10 +212,14 @@ class _DayCell extends StatelessWidget {
               '${date.day}',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: isToday ? FontWeight.bold : FontWeight.w600,
+                fontWeight:
+                    isToday ? FontWeight.w700 : FontWeight.w600,
                 color: isCurrentMonth
                     ? theme.onSurface
-                    : theme.onSurface.withValues(alpha: 0.35),
+                    // Contrast pass: was 0.35 — neighbouring-month days
+                    // were grey ghosts. 0.75 + w600 keeps them readable
+                    // while still distinct from this month's w700.
+                    : theme.onSurface.withValues(alpha: 0.75),
               ),
             ),
             if (layout.showLunarDay && !compact)
@@ -220,9 +227,10 @@ class _DayCell extends StatelessWidget {
                 '${myanmar.fortnightDay}',
                 style: TextStyle(
                   fontSize: 11,
+                  fontWeight: FontWeight.w600,
                   color: isHoliday
                       ? theme.holidayColor
-                      : theme.onSurface.withValues(alpha: 0.75),
+                      : theme.onSurface.withValues(alpha: 0.85),
                 ),
               ),
             // Moon dot only on full/new moon days (the daily phase lives

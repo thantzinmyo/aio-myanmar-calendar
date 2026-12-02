@@ -54,6 +54,9 @@ class GlassCard extends StatelessWidget {
     }
     // Frosted glass: blur what is behind, translucent theme surface,
     // soft border + shadow, large corners, gold accent border tint.
+    // Contrast pass (2026-12-02): gradient alphas raised 0.68/0.45 ->
+    // 0.88/0.75 and border 0.45 -> 0.75 — the old wash-out let the page
+    // show through so strongly that text on glass looked faded.
     final surface = color ?? theme.surface;
     final border = borderColor ?? const Color(0xFFD4AF37);
     final card = ClipRRect(
@@ -66,14 +69,14 @@ class GlassCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                surface.withValues(alpha: 0.68),
-                surface.withValues(alpha: 0.45),
+                surface.withValues(alpha: 0.88),
+                surface.withValues(alpha: 0.75),
               ],
             ),
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(
-              color: border.withValues(alpha: 0.45),
-              width: 1,
+              color: border.withValues(alpha: 0.75),
+              width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
@@ -119,12 +122,14 @@ BoxDecoration glassDecoration(
           : Border.all(color: borderColor, width: borderWidth),
     );
   }
+  // Contrast pass: cell fill 0.55 -> 0.78 and border 0.45 -> 0.75 so
+  // text on small glass tiles stays crisp.
   return BoxDecoration(
-    color: (color ?? theme.surface).withValues(alpha: 0.55),
+    color: (color ?? theme.surface).withValues(alpha: 0.78),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
       color: (borderColor ?? const Color(0xFFD4AF37))
-          .withValues(alpha: 0.45),
+          .withValues(alpha: 0.75),
       width: borderWidth,
     ),
     boxShadow: [
@@ -231,7 +236,8 @@ class GlassEmptyState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(text,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16)),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
