@@ -24,7 +24,7 @@
 
 AIO Myanmar Calendar shows every day in both calendars at once: the Western date, the Myanmar date and moon, Sabbath days, holidays and the traditional astrological days. Around that it adds what people actually plan with: events and class timetables, a holiday list with reminders, a merit diary and day notes, home-screen widgets with a live clock, and **Calendar Studio** for designing a calendar to print or share.
 
-The interface is in Myanmar and English. Everything works offline — no login, no account, no Firebase, no tracking. Calculations come from [`myanmar_calendar_dart`](https://pub.dev/packages/myanmar_calendar_dart).
+The interface is in Myanmar and English. Everything works offline — no login, no account, no Firebase, no tracking.
 
 ---
 
@@ -199,7 +199,6 @@ aio-myanmar-calendar/
 ### Stack
 
 - Flutter and Dart, `provider`, `shared_preferences`
-- [`myanmar_calendar_dart`](https://pub.dev/packages/myanmar_calendar_dart) for the calendar engine
 - `flutter_local_notifications` + `timezone` for reminders; `home_widget` for Android widgets
 - `pdf` + `printing` for Calendar Studio export
 - GitHub Actions for APK/AAB builds and GitHub Pages for the website
@@ -213,12 +212,6 @@ flutter pub get
 flutter analyze                                   # static analysis (0 errors)
 flutter test                                      # every test (79 tests)
 ```
-
----
-
-## 🔗 Related packages
-
-- [`myanmar_calendar_dart`](https://pub.dev/packages/myanmar_calendar_dart): Myanmar calendar calculations, holidays, astrology and translations in pure Dart
 
 ---
 
