@@ -226,11 +226,6 @@ flutter test                                      # every test (79 tests)
 
 MIT. See [LICENSE](LICENSE).
 
-## 🙏 Acknowledgments
-
-- Myanmar calendar calculations based on [Yan Naing Aye's algorithm](http://cool-emerald.blogspot.com/2013/06/algorithm-program-and-calculation-of.html)
-- The Flutter and open-source community
-
 ## 📞 Support
 
 - **Channel:** [AIO HUB PSM](https://t.me/aiohubpsmshop)
