@@ -62,7 +62,7 @@
         android:id="@+id/widget_clock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:format24Hour="HH:mm:ss"
+        android:format24Hour="hh:mm:ss a"
         android:format12Hour="hh:mm:ss a"
         android:text="18:13:22"
         android:textSize="14sp"
