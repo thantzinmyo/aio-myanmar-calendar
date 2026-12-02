@@ -12,21 +12,68 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+// Theme init — runs before first paint. Priority: localStorage → ?theme= param → black-gold.
+(function(){
+  var ok = ['black-gold','soft-glass','jade','thadingyut'];
+  var stored = null; try { stored = localStorage.getItem('aio-cal-theme'); } catch (e) {}
+  var param = null; try { param = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+  var theme = ok.indexOf(stored) >= 0 ? stored : (ok.indexOf(param) >= 0 ? param : 'black-gold');
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
 <style>
-  :root{
-    --gold:#c9a227; --gold-deep:#a8861a; --ink:#000000; --muted:#2e2b23;
-    --glass:rgba(255,255,255,.55); --glass-border:rgba(201,162,39,.55);
-    --bg1:#eef2f7; --bg2:#f7f3e8; --radius:22px;
+  :root{ --radius:22px; }
+  /* ---------- themes: every theme-dependent colour lives in these blocks ---------- */
+  /* black-gold is the default — also the :root fallback so no-JS still renders dark */
+  :root, html[data-theme="black-gold"]{
+    --gold:#d4af37; --gold-deep:#eec95c; --accent:#d4af37; --on-accent:#1a1200;
+    --ink:#f7f1de; --muted:#e6d49a;
+    --glass:rgba(212,175,55,.07); --glass-border:rgba(212,175,55,.60);
+    --surface:rgba(22,17,7,.78); --surface-strong:rgba(26,20,8,.97);
+    --bg1:#0c0a06; --bg2:#191204;
+    --glow1:rgba(212,175,55,.28); --glow2:rgba(120,90,10,.22); --glow3:rgba(160,60,20,.16);
+    --code-bg:rgba(212,175,55,.16); --hover:rgba(212,175,55,.22);
+    --shadow:0 10px 30px rgba(0,0,0,.55);
+  }
+  html[data-theme="soft-glass"]{
+    --gold:#c9a227; --gold-deep:#7d6410; --accent:#c9a227; --on-accent:#1a1200;
+    --ink:#141210; --muted:#3a342a;
+    --glass:rgba(255,255,255,.65); --glass-border:rgba(168,134,26,.75);
+    --surface:rgba(255,255,255,.75); --surface-strong:rgba(255,255,255,.97);
+    --bg1:#eef2f7; --bg2:#f7f3e8;
+    --glow1:#ffe9a8; --glow2:#bcd8ff; --glow3:#ffd9e8;
+    --code-bg:rgba(0,0,0,.08); --hover:rgba(201,162,39,.18);
     --shadow:0 10px 30px rgba(28,26,20,.10);
+  }
+  html[data-theme="jade"]{
+    --gold:#c9a227; --gold-deep:#14663d; --accent:#1c7a4b; --on-accent:#ffffff;
+    --ink:#0e1f15; --muted:#2c4636;
+    --glass:rgba(255,255,255,.62); --glass-border:rgba(38,132,88,.60);
+    --surface:rgba(255,255,255,.78); --surface-strong:rgba(255,255,255,.97);
+    --bg1:#e2f2e8; --bg2:#f2f6e6;
+    --glow1:#b7e6c8; --glow2:#cfeeda; --glow3:#ffe9a8;
+    --code-bg:rgba(20,60,35,.09); --hover:rgba(28,122,75,.16);
+    --shadow:0 10px 30px rgba(14,40,26,.12);
+  }
+  html[data-theme="thadingyut"]{
+    --gold:#e8b923; --gold-deep:#f6cd5e; --accent:#e2574c; --on-accent:#ffffff;
+    --ink:#fff3df; --muted:#f0d49b;
+    --glass:rgba(255,190,90,.08); --glass-border:rgba(232,150,60,.55);
+    --surface:rgba(46,18,8,.78); --surface-strong:rgba(52,20,9,.97);
+    --bg1:#2a0e07; --bg2:#1d0810;
+    --glow1:rgba(226,87,76,.30); --glow2:rgba(232,185,35,.24); --glow3:rgba(160,40,20,.22);
+    --code-bg:rgba(232,185,35,.16); --hover:rgba(232,185,35,.22);
+    --shadow:0 10px 30px rgba(0,0,0,.50);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;scroll-padding-top:84px}
   body{
     font-family:"Padauk","Noto Sans Myanmar",system-ui,sans-serif;
-    color:var(--ink); line-height:1.75; background:
-      radial-gradient(900px 500px at 85% -5%, #ffe9a8 0%, transparent 55%),
-      radial-gradient(800px 500px at -10% 20%, #bcd8ff 0%, transparent 50%),
-      radial-gradient(700px 500px at 50% 110%, #ffd9e8 0%, transparent 55%),
+    color:var(--ink); font-weight:500; line-height:1.75; background:
+      radial-gradient(900px 500px at 85% -5%, var(--glow1) 0%, transparent 55%),
+      radial-gradient(800px 500px at -10% 20%, var(--glow2) 0%, transparent 50%),
+      radial-gradient(700px 500px at 50% 110%, var(--glow3) 0%, transparent 55%),
       linear-gradient(160deg, var(--bg1), var(--bg2));
     background-attachment:fixed;
     min-height:100vh; overflow-x:hidden;
@@ -36,15 +83,15 @@
   .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
   /* ---------- nav ---------- */
   nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    background:rgba(255,255,255,.6);border-bottom:1px solid var(--glass-border)}
+    background:var(--surface);border-bottom:1px solid var(--glass-border)}
   nav .wrap{display:flex;align-items:center;gap:12px;padding:10px 20px}
   nav img{width:40px;height:40px;border-radius:12px;box-shadow:var(--shadow);flex:none}
   nav .brand{font-weight:700;font-size:1.15rem;line-height:1.3;white-space:nowrap}
-  nav .brand small{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+  nav .brand small{display:block;font-size:.8rem;color:var(--muted);font-weight:600}
   nav .links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-  nav .links a{text-decoration:none;color:var(--ink);font-size:.95rem;padding:8px 12px;border-radius:999px}
-  nav .links a:hover{background:rgba(201,162,39,.15)}
-  .nav-dl{flex:none;background:linear-gradient(135deg,#d4af37,#a8861a);color:#fff !important;
+  nav .links a{text-decoration:none;color:var(--ink);font-size:.95rem;font-weight:600;padding:8px 12px;border-radius:999px}
+  nav .links a:hover{background:var(--hover)}
+  .nav-dl{flex:none;background:linear-gradient(135deg,#d4af37,#a8861a);color:#1a1200 !important;
     font-weight:700;padding:9px 18px !important;border-radius:999px;
     box-shadow:0 6px 16px rgba(168,134,26,.35);white-space:nowrap}
   .nav-dl:hover{background:linear-gradient(135deg,#e0bc45,#96760f)}
@@ -52,15 +99,15 @@
   /* mobile menu (no JS needed to open) */
   .menu{display:none;margin-left:auto;position:relative}
   .menu summary{list-style:none;cursor:pointer;font-size:1.5rem;line-height:1;padding:10px 14px;
-    min-width:48px;min-height:48px;text-align:center;
-    border-radius:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.6)}
+    min-width:48px;min-height:48px;text-align:center;color:var(--ink);
+    border-radius:12px;border:1px solid var(--glass-border);background:var(--surface)}
   .menu summary::-webkit-details-marker{display:none}
-  .menu .menu-links{position:absolute;right:0;top:calc(100% + 8px);background:rgba(255,255,255,.95);
+  .menu .menu-links{position:absolute;right:0;top:calc(100% + 8px);background:var(--surface-strong);
     backdrop-filter:blur(14px);border:1px solid var(--glass-border);border-radius:16px;
     box-shadow:var(--shadow);padding:10px;min-width:220px;z-index:70}
   .menu .menu-links a{display:block;text-decoration:none;color:var(--ink);padding:11px 14px;
-    border-radius:10px;font-size:1rem}
-  .menu .menu-links a:hover{background:rgba(201,162,39,.15)}
+    border-radius:10px;font-size:1rem;font-weight:600}
+  .menu .menu-links a:hover{background:var(--hover)}
   .menu .menu-links a.dl{color:var(--gold-deep);font-weight:700}
   /* ---------- glass ---------- */
   .glass{
@@ -68,62 +115,79 @@
     box-shadow:var(--shadow); backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   }
   section{padding:56px 0 8px}
-  h2{font-size:clamp(1.4rem,3vw,1.7rem);margin-bottom:6px;line-height:1.4}
-  .sub{color:var(--muted);margin-bottom:24px;max-width:680px}
+  h1{font-weight:800}
+  h2{font-size:clamp(1.4rem,3vw,1.7rem);margin-bottom:6px;line-height:1.4;font-weight:800}
+  h3{font-weight:700}
+  .sub{color:var(--muted);margin-bottom:24px;max-width:680px;font-weight:600}
+  /* ---------- theme picker ---------- */
+  .theme-picker{display:flex;gap:6px;align-items:center;flex:none}
+  .theme-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--glass-border);
+    cursor:pointer;padding:0;flex:none}
+  .theme-dot[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:2px}
+  .theme-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;
+    font-weight:600;font-size:.95rem}
+  .theme-row .theme-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--glass-border);background:var(--surface);color:var(--ink);
+    font:inherit;font-weight:600;cursor:pointer}
+  .theme-row .theme-btn[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:1px}
+  .theme-row .theme-btn .theme-dot{width:14px;height:14px;border-width:1px}
   /* ---------- hero ---------- */
   .hero{padding:40px 0 24px}
   .hero .glass{padding:36px 32px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
-  .badge{display:inline-block;background:var(--gold);color:#fff;font-weight:700;font-size:.85rem;
+  .badge{display:inline-block;background:var(--gold);color:#1a1200;font-weight:700;font-size:.85rem;
     padding:5px 14px;border-radius:999px;margin-bottom:14px}
-  .badge.soon{background:#8a7d4b}
+  .badge.soon{background:#6b5f36;color:#fff}
   h1{font-size:clamp(1.8rem,4.5vw,2.5rem);line-height:1.35;margin-bottom:10px}
-  .hero p.lead{font-size:1.12rem;color:#17150f;margin-bottom:8px}
+  .hero p.lead{font-size:1.12rem;color:var(--ink);margin-bottom:8px;font-weight:600}
   .clock{font-size:1.05rem;font-weight:700;color:var(--gold-deep);margin-bottom:20px}
   .clock span{font-variant-numeric:tabular-nums}
   .btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .btn{display:inline-block;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px;
-    background:linear-gradient(135deg,#d4af37,#a8861a);color:#fff;box-shadow:0 8px 20px rgba(168,134,26,.35);
+    background:linear-gradient(135deg,#d4af37,#a8861a);color:#1a1200;box-shadow:0 8px 20px rgba(168,134,26,.35);
     text-align:center}
   .btn:hover{background:linear-gradient(135deg,#e0bc45,#96760f)}
   .btn.big{font-size:1.2rem;padding:16px 36px}
-  .btn.ghost{background:rgba(255,255,255,.6);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none}
+  .btn.pwa{background:var(--surface);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none;line-height:1.35}
+  .btn.pwa small{display:block;font-size:.72rem;font-weight:600;color:var(--muted)}
+  .btn.pwa:hover{background:var(--hover)}
   .dl-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-  .dl-meta span{font-size:.85rem;background:rgba(255,255,255,.65);border:1px solid var(--glass-border);
-    padding:4px 12px;border-radius:999px;color:#17150f}
-  .note{font-size:.9rem;color:var(--muted)}
+  .dl-meta span{font-size:.85rem;background:var(--surface);border:1px solid var(--glass-border);
+    padding:4px 12px;border-radius:999px;color:var(--ink);font-weight:600}
+  .note{font-size:.9rem;color:var(--muted);font-weight:600}
   .hero-shot img{width:100%;max-width:300px;display:block;margin:0 auto;border-radius:20px;
     border:1px solid var(--glass-border);box-shadow:var(--shadow)}
-  .hero-shot figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:10px}
+  .hero-shot figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:10px;font-weight:600}
   /* ---------- how to start (3 steps) ---------- */
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .step{padding:22px}
-  .step .num{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--gold);
-    color:#fff;font-weight:700;align-items:center;justify-content:center;margin-bottom:10px}
+  .step .num{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--accent);
+    color:var(--on-accent);font-weight:700;align-items:center;justify-content:center;margin-bottom:10px}
   .step h3{font-size:1.1rem;margin-bottom:4px}
-  .step p{font-size:.95rem;color:#17150f}
+  .step p{font-size:.95rem;color:var(--ink)}
   /* ---------- features ---------- */
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .feat{padding:24px}
   .feat .ic{font-size:1.7rem;line-height:1;margin-bottom:10px}
   .feat h3{font-size:1.15rem;margin-bottom:6px;line-height:1.4}
-  .feat p{font-size:.97rem;color:#17150f;margin-bottom:8px}
-  .feat ul{padding-left:20px;font-size:.95rem;color:#17150f}
+  .feat p{font-size:.97rem;color:var(--ink);margin-bottom:8px}
+  .feat ul{padding-left:20px;font-size:.95rem;color:var(--ink)}
   .feat li{margin-bottom:4px}
-  .feat li::marker{color:var(--gold-deep)}
+  .feat li::marker{color:var(--accent)}
   /* ---------- screenshots ---------- */
   .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .shots figure{overflow:hidden}
   .shots img{width:100%;display:block;border-radius:18px 18px 0 0}
-  .shots figcaption{padding:12px 14px;font-size:.92rem;font-weight:700;text-align:center}
+  .shots figcaption{padding:12px 14px;font-size:.92rem;font-weight:700;text-align:center;color:var(--ink)}
   /* ---------- download ---------- */
   .dl .glass{padding:32px;text-align:center}
   .dl .btn{font-size:1.1rem;padding:15px 34px}
-  .dl .meta{margin-top:14px;font-size:.92rem;color:var(--muted)}
-  .dl code{background:rgba(0,0,0,.06);padding:2px 8px;border-radius:8px;font-size:.88rem;word-break:break-all}
+  .dl .meta{margin-top:14px;font-size:.92rem;color:var(--muted);font-weight:600}
+  .dl code{background:var(--code-bg);padding:2px 8px;border-radius:8px;font-size:.88rem;word-break:break-all}
   /* ---------- changelog ---------- */
   .ver{padding:24px;margin-bottom:14px}
   .ver h3{margin-bottom:4px}
-  .ver .date{font-size:.88rem;color:var(--muted);margin-bottom:10px}
+  .ver .date{font-size:.88rem;color:var(--muted);margin-bottom:10px;font-weight:600}
   .ver ul{padding-left:20px}
   .ver li{margin-bottom:4px}
   /* ---------- about / faq ---------- */
@@ -134,17 +198,17 @@
   .about-grid a{font-weight:700;text-decoration:none}
   .faq details{padding:18px 22px;margin-bottom:12px}
   .faq summary{font-weight:700;cursor:pointer;font-size:1.05rem}
-  .faq p{margin-top:8px;color:#17150f}
+  .faq p{margin-top:8px;color:var(--ink)}
   footer{margin:56px 0 32px;text-align:center;color:var(--muted);font-size:.9rem;font-weight:600}
   footer .glass{padding:20px}
   /* ---------- sticky mobile download bar ---------- */
   .mobile-dl{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    background:rgba(255,255,255,.85);border-top:1px solid var(--glass-border);
+    background:var(--surface-strong);border-top:1px solid var(--glass-border);
     padding:10px 16px calc(10px + env(safe-area-inset-bottom));align-items:center;gap:12px}
   .mobile-dl .txt{flex:1;min-width:0;line-height:1.35}
   .mobile-dl .txt strong{display:block;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mobile-dl .txt span{font-size:.82rem;color:var(--muted)}
+  .mobile-dl .txt span{font-size:.82rem;color:var(--muted);font-weight:600}
   .mobile-dl .btn{padding:11px 22px;flex:none}
   /* ---------- responsive ---------- */
   @media (max-width:1023px){
@@ -194,6 +258,12 @@
       <a href="#faq">FAQ</a>
       <a class="nav-dl" href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest">⬇ Download APK</a>
     </div>
+    <div class="theme-picker" role="group" aria-label="အပြင်အဆင် / Theme">
+      <button type="button" class="theme-dot" data-theme-btn="black-gold" aria-pressed="true" aria-label="Black Gold theme" title="Black Gold" style="background:linear-gradient(135deg,#111,#d4af37)"></button>
+      <button type="button" class="theme-dot" data-theme-btn="soft-glass" aria-pressed="false" aria-label="Soft Glass theme" title="Soft Glass" style="background:linear-gradient(135deg,#eef2f7,#c9a227)"></button>
+      <button type="button" class="theme-dot" data-theme-btn="jade" aria-pressed="false" aria-label="Jade theme" title="Jade" style="background:linear-gradient(135deg,#b7e6c8,#1c7a4b)"></button>
+      <button type="button" class="theme-dot" data-theme-btn="thadingyut" aria-pressed="false" aria-label="Thadingyut theme" title="Thadingyut" style="background:linear-gradient(135deg,#2a0e07,#e2574c)"></button>
+    </div>
     <a class="nav-dl nav-dl-compact" href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest">⬇ Download</a>
     <details class="menu">
       <summary aria-label="Menu">☰</summary>
@@ -219,8 +289,10 @@
         <p class="clock">🕐 အခု မြန်မာအချိန် — <span id="clock">--:--:--</span></p>
         <div class="btns">
           <a class="btn big" href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest">⬇ Download APK — v1.0.0</a>
+          <a class="btn pwa" href="https://app.calendar.aiohubpsm.app">🌐 Web + iOS<small>PWA Install</small></a>
           <a class="btn ghost" href="#screenshots">Screenshots ကြည့်မယ်</a>
         </div>
+        <p class="note">📱 iOS သုံးသူများ — လင့်ခ်ကို Safari မှာ ဖွင့်ပြီး Share → “Add to Home Screen” နှိပ်ပါ။</p>
         <div class="dl-meta">
           <span>📱 Android 5.0+</span>
           <span>📦 Universal APK — ဖုန်းတိုင်း တန်းတင်</span>
@@ -231,9 +303,16 @@
         v1.0.0 release ကို GitHub Actions က APK ဆောက်ပြီးမှ ထုတ်ပေးပါမယ်။ Repo မတင်ရသေးလို့ အခု Download လင့်ခ်နှိပ်ရင် 404 ဖြစ်နိုင်ပါတယ် — release ထွက်တာနဲ့ ဒီလင့်ခ်ကနေ ဒေါင်းလို့ရပါမယ်။</p>
       </div>
       <figure class="hero-shot">
-        <img src="screenshots/home_default.png" alt="AIO မြန်မာ ပြက္ခဒိန် Home — Soft Glass">
-        <figcaption>Soft Glass ဒီဇိုင်း — Home</figcaption>
+        <img src="screenshots/home_default.png" alt="AIO မြန်မာ ပြက္ခဒိန် Home">
+        <figcaption>Home — ဒီနေ့ ရက် + Live Clock</figcaption>
       </figure>
+    </div>
+    <div class="theme-row" role="group" aria-label="အပြင်အဆင် ရွေးပါ">
+      <span>အပြင်အဆင် / Theme:</span>
+      <button type="button" class="theme-btn" data-theme-btn="black-gold" aria-pressed="true"><span class="theme-dot" style="background:linear-gradient(135deg,#111,#d4af37)"></span>Black Gold</button>
+      <button type="button" class="theme-btn" data-theme-btn="soft-glass" aria-pressed="false"><span class="theme-dot" style="background:linear-gradient(135deg,#eef2f7,#c9a227)"></span>Soft Glass</button>
+      <button type="button" class="theme-btn" data-theme-btn="jade" aria-pressed="false"><span class="theme-dot" style="background:linear-gradient(135deg,#b7e6c8,#1c7a4b)"></span>Jade</button>
+      <button type="button" class="theme-btn" data-theme-btn="thadingyut" aria-pressed="false"><span class="theme-dot" style="background:linear-gradient(135deg,#2a0e07,#e2574c)"></span>Thadingyut</button>
     </div>
   </div>
 </header>
@@ -489,6 +568,26 @@ function tick(){
 }
 tick(); setInterval(tick, 1000);
 document.getElementById('year').textContent = new Date().getFullYear();
+// Theme picker: click a dot/button to apply immediately and persist the choice.
+var THEMES = ['black-gold', 'soft-glass', 'jade', 'thadingyut'];
+function setTheme(t) {
+  if (THEMES.indexOf(t) < 0) t = 'black-gold';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('aio-cal-theme', t); } catch (e) {}
+  document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-theme-btn') === t ? 'true' : 'false');
+  });
+}
+document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
+  b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme-btn')); });
+});
+// Sync pressed states with the theme the <head> init script already applied (no re-save).
+(function () {
+  var cur = document.documentElement.getAttribute('data-theme') || 'black-gold';
+  document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-theme-btn') === cur ? 'true' : 'false');
+  });
+})();
 // Mobile menu: close it when a link inside is tapped, or when tapping elsewhere.
 var menu = document.querySelector('.menu');
 if (menu) {
