@@ -309,19 +309,16 @@ class BackupService {
     required MeritService meritService,
     required AppSettings settings,
   }) async {
-    final result = await FilePicker.pickFiles(
+    final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
-      withData: true,
     );
-    if (result == null || result.files.isEmpty) return null;
-    final picked = result.files.first;
+    if (files.isEmpty) return null;
+    final picked = files.first;
     final String raw;
-    if (picked.bytes != null) {
-      raw = utf8.decode(picked.bytes!);
-    } else if (picked.path != null) {
-      raw = await File(picked.path!).readAsString();
-    } else {
+    try {
+      raw = utf8.decode(await picked.readAsBytes());
+    } catch (_) {
       throw const BackupException(
         'The picked file could not be read. Please try again.',
       );
