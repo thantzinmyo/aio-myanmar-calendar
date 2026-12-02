@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --gold:#c9a227; --gold-deep:#a8861a; --ink:#1c1a14; --muted:#5b5648;
+    --gold:#c9a227; --gold-deep:#a8861a; --ink:#000000; --muted:#2e2b23;
     --glass:rgba(255,255,255,.55); --glass-border:rgba(201,162,39,.55);
     --bg1:#eef2f7; --bg2:#f7f3e8; --radius:22px;
     --shadow:0 10px 30px rgba(28,26,20,.10);
@@ -49,14 +49,15 @@
     box-shadow:0 6px 16px rgba(168,134,26,.35);white-space:nowrap}
   .nav-dl:hover{background:linear-gradient(135deg,#e0bc45,#96760f)}
   .nav-dl-compact{display:none;text-decoration:none}
-  /* mobile menu (no JS needed) */
-  .menu{display:none;margin-left:auto}
-  .menu summary{list-style:none;cursor:pointer;font-size:1.5rem;line-height:1;padding:6px 10px;
+  /* mobile menu (no JS needed to open) */
+  .menu{display:none;margin-left:auto;position:relative}
+  .menu summary{list-style:none;cursor:pointer;font-size:1.5rem;line-height:1;padding:10px 14px;
+    min-width:48px;min-height:48px;text-align:center;
     border-radius:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.6)}
   .menu summary::-webkit-details-marker{display:none}
-  .menu .menu-links{position:absolute;right:16px;top:60px;background:rgba(255,255,255,.92);
+  .menu .menu-links{position:absolute;right:0;top:calc(100% + 8px);background:rgba(255,255,255,.95);
     backdrop-filter:blur(14px);border:1px solid var(--glass-border);border-radius:16px;
-    box-shadow:var(--shadow);padding:10px;min-width:210px}
+    box-shadow:var(--shadow);padding:10px;min-width:220px;z-index:70}
   .menu .menu-links a{display:block;text-decoration:none;color:var(--ink);padding:11px 14px;
     border-radius:10px;font-size:1rem}
   .menu .menu-links a:hover{background:rgba(201,162,39,.15)}
@@ -76,7 +77,7 @@
     padding:5px 14px;border-radius:999px;margin-bottom:14px}
   .badge.soon{background:#8a7d4b}
   h1{font-size:clamp(1.8rem,4.5vw,2.5rem);line-height:1.35;margin-bottom:10px}
-  .hero p.lead{font-size:1.12rem;color:#3d3a30;margin-bottom:8px}
+  .hero p.lead{font-size:1.12rem;color:#17150f;margin-bottom:8px}
   .clock{font-size:1.05rem;font-weight:700;color:var(--gold-deep);margin-bottom:20px}
   .clock span{font-variant-numeric:tabular-nums}
   .btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -88,7 +89,7 @@
   .btn.ghost{background:rgba(255,255,255,.6);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none}
   .dl-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
   .dl-meta span{font-size:.85rem;background:rgba(255,255,255,.65);border:1px solid var(--glass-border);
-    padding:4px 12px;border-radius:999px;color:#3d3a30}
+    padding:4px 12px;border-radius:999px;color:#17150f}
   .note{font-size:.9rem;color:var(--muted)}
   .hero-shot img{width:100%;max-width:300px;display:block;margin:0 auto;border-radius:20px;
     border:1px solid var(--glass-border);box-shadow:var(--shadow)}
@@ -99,14 +100,14 @@
   .step .num{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--gold);
     color:#fff;font-weight:700;align-items:center;justify-content:center;margin-bottom:10px}
   .step h3{font-size:1.1rem;margin-bottom:4px}
-  .step p{font-size:.95rem;color:#3d3a30}
+  .step p{font-size:.95rem;color:#17150f}
   /* ---------- features ---------- */
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .feat{padding:24px}
   .feat .ic{font-size:1.7rem;line-height:1;margin-bottom:10px}
   .feat h3{font-size:1.15rem;margin-bottom:6px;line-height:1.4}
-  .feat p{font-size:.97rem;color:#3d3a30;margin-bottom:8px}
-  .feat ul{padding-left:20px;font-size:.95rem;color:#3d3a30}
+  .feat p{font-size:.97rem;color:#17150f;margin-bottom:8px}
+  .feat ul{padding-left:20px;font-size:.95rem;color:#17150f}
   .feat li{margin-bottom:4px}
   .feat li::marker{color:var(--gold-deep)}
   /* ---------- screenshots ---------- */
@@ -133,8 +134,8 @@
   .about-grid a{font-weight:700;text-decoration:none}
   .faq details{padding:18px 22px;margin-bottom:12px}
   .faq summary{font-weight:700;cursor:pointer;font-size:1.05rem}
-  .faq p{margin-top:8px;color:#3d3a30}
-  footer{margin:56px 0 32px;text-align:center;color:var(--muted);font-size:.9rem}
+  .faq p{margin-top:8px;color:#17150f}
+  footer{margin:56px 0 32px;text-align:center;color:var(--muted);font-size:.9rem;font-weight:600}
   footer .glass{padding:20px}
   /* ---------- sticky mobile download bar ---------- */
   .mobile-dl{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
@@ -160,6 +161,7 @@
   @media (max-width:760px){
     section{padding:40px 0 4px}
     .grid,.shots,.about-grid,.steps{grid-template-columns:1fr}
+    .nav-dl-compact{display:none}
     .mobile-dl{display:flex}
     body{padding-bottom:72px}
     footer{margin-bottom:24px}
@@ -465,7 +467,7 @@
 <footer>
   <div class="wrap"><div class="glass">
     <p><strong>AIO မြန်မာ ပြက္ခဒိန် v1.0.0</strong> — Developer By Thant Zin Myo • Products by AIO HUB PSM</p>
-    <p>Calendar engine: <a href="https://pub.dev/packages/myanmar_calendar_dart">myanmar_calendar_dart</a> • MIT License</p>
+    <p>MIT License</p>
     <p style="margin-top:6px">© <span id="year">2026</span> AIO HUB PSM — All rights reserved.</p>
   </div></div>
 </footer>
@@ -480,11 +482,23 @@
 function tick(){
   var now = new Date(Date.now() + (new Date().getTimezoneOffset() + 390) * 60000);
   function p(n){ return String(n).padStart(2, '0'); }
+  var h = now.getHours(), period = h < 12 ? 'AM' : 'PM';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
   var el = document.getElementById('clock');
-  if (el) el.textContent = p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
+  if (el) el.textContent = h12 + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds()) + ' ' + period;
 }
 tick(); setInterval(tick, 1000);
 document.getElementById('year').textContent = new Date().getFullYear();
+// Mobile menu: close it when a link inside is tapped, or when tapping elsewhere.
+var menu = document.querySelector('.menu');
+if (menu) {
+  menu.querySelectorAll('.menu-links a').forEach(function (a) {
+    a.addEventListener('click', function () { menu.removeAttribute('open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (menu.hasAttribute('open') && !menu.contains(e.target)) menu.removeAttribute('open');
+  });
+}
 </script>
 </body>
 </html>
