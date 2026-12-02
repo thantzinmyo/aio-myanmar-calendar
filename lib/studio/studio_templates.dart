@@ -3,6 +3,12 @@
 /// Templates are original designs for AIO Myanmar Calendar. Sizes are in
 /// millimetres so a template can be rendered for print (A3/A4/desk) or for
 /// social sharing (square, portrait, story, landscape).
+library;
+
+import 'package:flutter/material.dart';
+
+import '../themes/app_themes.dart';
+
 enum StudioPageSize {
   wallA3,
   wallA4,
@@ -168,6 +174,89 @@ StudioTemplate studioTemplateById(String id) {
   return allStudioTemplates.first;
 }
 
+/// WCAG contrast ratio between two colours (1.0–21.0), from relative
+/// luminance. Used to decide whether a text colour actually reads on a
+/// template background instead of guessing from the hue.
+double studioContrastRatio(Color a, Color b) {
+  final double la = a.computeLuminance();
+  final double lb = b.computeLuminance();
+  final double hi = la > lb ? la : lb;
+  final double lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Whether [foreground] reads against [background] at [minRatio].
+/// 3.0 is WCAG AA for large/bold text — the Studio title, footer and tile
+/// names are bold, the grid day numbers semibold.
+bool studioContrasts(
+  Color foreground,
+  Color background, [
+  double minRatio = 3.0,
+]) => studioContrastRatio(foreground, background) >= minRatio;
+
+/// Whether a template background is light. Same 0.5 luminance rule the
+/// template tile size text already uses.
+bool studioBackgroundIsLight(Color background) =>
+    background.computeLuminance() > 0.5;
+
+/// Primary text colour on [background]: near-black on light backgrounds,
+/// white on dark ones.
+Color studioTextColorOn(Color background) =>
+    studioBackgroundIsLight(background) ? Colors.black87 : Colors.white;
+
+/// Secondary text colour on [background] (subtitle, tile size line).
+/// White70 on a light template is ~1.0:1 — invisible — so light
+/// backgrounds get black54 instead.
+Color studioSecondaryTextColorOn(Color background) =>
+    studioBackgroundIsLight(background) ? Colors.black54 : Colors.white70;
+
+/// Accent text colour for a template: the template accent when it
+/// contrasts with the template background, otherwise the plain readable
+/// text colour from [studioTextColorOn]. Keeps gold-on-black where it
+/// works; fixes the light templates where the accent was nearly invisible
+/// (thingyan 1.65:1, festival 2.01:1, desk 1.90:1, minimal 2.59:1).
+Color studioAccentTextColorFor(StudioTemplate template) {
+  final Color bg = Color(template.backgroundColor);
+  final Color accent = Color(template.accentColor);
+  if (studioContrasts(accent, bg)) return accent;
+  return studioTextColorOn(bg);
+}
+
+/// A copy of [base] whose text colours read against [template]'s
+/// background, for the Studio preview [MonthGrid].
+///
+/// The grid normally uses the app theme's colours, so a dark app theme on
+/// a light template (light day numbers on cream) or a light app theme on
+/// a dark template (dark day numbers on black) made the grid unreadable.
+/// Every role colour is kept from the app theme when it contrasts with the
+/// template background, and replaced with a luminance-chosen fallback
+/// when it does not. Glass is off in the preview: the glass cell borders
+/// (white 0.35) and translucent surfaces assume the app background, not
+/// the template's.
+CalendarTheme studioPreviewTheme(StudioTemplate template, CalendarTheme base) {
+  final Color bg = Color(template.backgroundColor);
+  final Color onSurface = studioTextColorOn(bg);
+  final Color accent = studioAccentTextColorFor(template);
+  Color readable(Color candidate, Color fallback) =>
+      studioContrasts(candidate, bg) ? candidate : fallback;
+  return CalendarTheme(
+    id: '${base.id}_studio_preview',
+    nameMy: base.nameMy,
+    nameEn: base.nameEn,
+    primary: base.primary,
+    accent: accent,
+    background: bg,
+    surface: bg,
+    onSurface: onSurface,
+    sabbathColor: readable(base.sabbathColor, onSurface),
+    holidayColor: readable(base.holidayColor, onSurface),
+    todayColor: readable(base.todayColor, accent),
+    isDark: !studioBackgroundIsLight(bg),
+    motif: base.motif,
+    isGlass: false,
+  );
+}
+
 /// A saved Calendar Studio project: one month rendered from one template.
 class StudioPage {
   String id;
@@ -190,9 +279,9 @@ class StudioPage {
     List<String>? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
-  })  : notes = notes ?? <String>[],
-        createdAt = createdAt ?? DateTime.now(),
-        updatedAt = updatedAt ?? DateTime.now();
+  }) : notes = notes ?? <String>[],
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? DateTime.now();
 
   /// The template this page was built from, or the Gold Wall fallback.
   StudioTemplate get template => studioTemplateById(templateId);
@@ -219,7 +308,8 @@ class StudioPage {
       month: (json['month'] as num?)?.toInt() ?? 1,
       year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
       themeId: json['themeId'] as String? ?? 'aio_gold',
-      notes: (json['notes'] as List<dynamic>?)
+      notes:
+          (json['notes'] as List<dynamic>?)
               ?.map((dynamic e) => e.toString())
               .toList() ??
           <String>[],
