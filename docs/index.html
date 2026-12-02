@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIO မြန်မာ ပြက္ခဒိန် — AIO Myanmar Calendar</title>
+<meta name="description" content="မြန်မာပြက္ခဒိန် + အင်္ဂလိပ်ရက်စွဲ၊ လ၊ ဥပုသ်၊ ပိတ်ရက်၊ ကုသိုလ်မှတ်တမ်း၊ Widget များ — အော့ဖ်လိုင်း၊ အကောင့်မလို၊ ကြော်ငြာမပါ။ AIO HUB PSM">
+<meta property="og:title" content="AIO မြန်မာ ပြက္ခဒိန်">
+<meta property="og:description" content="မြန်မာပြက္ခဒိန်၊ လ၊ ဥပုသ်၊ ပိတ်ရက်၊ Widget — အော့ဖ်လိုင်း၊ အကောင့်မလို။">
+<meta property="og:image" content="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#c9a227; --gold-deep:#a8861a; --ink:#1c1a14; --muted:#5b5648;
+    --glass:rgba(255,255,255,.55); --glass-border:rgba(201,162,39,.55);
+    --bg1:#eef2f7; --bg2:#f7f3e8; --radius:22px;
+    --shadow:0 10px 30px rgba(28,26,20,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Padauk","Noto Sans Myanmar",system-ui,sans-serif;
+    color:var(--ink); line-height:1.7; background:
+      radial-gradient(900px 500px at 85% -5%, #ffe9a8 0%, transparent 55%),
+      radial-gradient(800px 500px at -10% 20%, #bcd8ff 0%, transparent 50%),
+      radial-gradient(700px 500px at 50% 110%, #ffd9e8 0%, transparent 55%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  a{color:var(--gold-deep)}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+  /* ---------- nav ---------- */
+  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(255,255,255,.55);border-bottom:1px solid var(--glass-border)}
+  nav .wrap{display:flex;align-items:center;gap:14px;padding:12px 20px}
+  nav img{width:40px;height:40px;border-radius:12px;box-shadow:var(--shadow)}
+  nav .brand{font-weight:700;font-size:1.15rem;line-height:1.3}
+  nav .brand small{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+  nav .links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+  nav .links a{text-decoration:none;color:var(--ink);font-size:.95rem;padding:8px 12px;border-radius:999px}
+  nav .links a:hover{background:rgba(201,162,39,.15)}
+  /* ---------- glass ---------- */
+  .glass{
+    background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+    box-shadow:var(--shadow); backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  section{padding:56px 0 8px}
+  h2{font-size:1.7rem;margin-bottom:6px}
+  .sub{color:var(--muted);margin-bottom:24px;max-width:640px}
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 24px}
+  .hero .glass{padding:36px 32px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
+  .badge{display:inline-block;background:var(--gold);color:#fff;font-weight:700;font-size:.85rem;
+    padding:5px 14px;border-radius:999px;margin-bottom:14px}
+  .badge.soon{background:#8a7d4b}
+  h1{font-size:2.4rem;line-height:1.35;margin-bottom:10px}
+  .hero p.lead{font-size:1.12rem;color:#3d3a30;margin-bottom:8px}
+  .clock{font-size:1.05rem;font-weight:700;color:var(--gold-deep);margin-bottom:20px}
+  .clock span{font-variant-numeric:tabular-nums}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px;
+    background:linear-gradient(135deg,#d4af37,#a8861a);color:#fff;box-shadow:0 8px 20px rgba(168,134,26,.35)}
+  .btn.ghost{background:rgba(255,255,255,.6);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none}
+  .note{font-size:.9rem;color:var(--muted)}
+  .hero-shot img{width:100%;max-width:300px;display:block;margin:0 auto;border-radius:20px;
+    border:1px solid var(--glass-border);box-shadow:var(--shadow)}
+  .hero-shot figcaption{text-align:center;font-size:.85rem;color:var(--muted);margin-top:10px}
+  /* ---------- features ---------- */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .feat{padding:22px}
+  .feat .ic{font-size:1.7rem;line-height:1;margin-bottom:10px}
+  .feat h3{font-size:1.12rem;margin-bottom:6px}
+  .feat p{font-size:.95rem;color:#3d3a30}
+  /* ---------- screenshots ---------- */
+  .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .shots figure{overflow:hidden}
+  .shots img{width:100%;display:block;border-radius:18px 18px 0 0}
+  .shots figcaption{padding:12px 14px;font-size:.92rem;font-weight:700;text-align:center}
+  /* ---------- download ---------- */
+  .dl .glass{padding:32px;text-align:center}
+  .dl .btn{font-size:1.1rem;padding:15px 34px}
+  .dl .meta{margin-top:14px;font-size:.92rem;color:var(--muted)}
+  .dl code{background:rgba(0,0,0,.06);padding:2px 8px;border-radius:8px;font-size:.88rem}
+  /* ---------- changelog ---------- */
+  .ver{padding:24px;margin-bottom:14px}
+  .ver h3{margin-bottom:4px}
+  .ver .date{font-size:.88rem;color:var(--muted);margin-bottom:10px}
+  .ver ul{padding-left:20px}
+  .ver li{margin-bottom:4px}
+  /* ---------- about / faq ---------- */
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .about-grid .glass{padding:24px}
+  .about-grid ul{list-style:none}
+  .about-grid li{margin-bottom:8px}
+  .about-grid a{font-weight:700;text-decoration:none}
+  .faq details{padding:18px 22px;margin-bottom:12px}
+  .faq summary{font-weight:700;cursor:pointer;font-size:1.05rem}
+  .faq p{margin-top:8px;color:#3d3a30}
+  footer{margin:56px 0 32px;text-align:center;color:var(--muted);font-size:.9rem}
+  footer .glass{padding:20px}
+  @media (max-width:760px){
+    h1{font-size:1.9rem}
+    .hero .glass{grid-template-columns:1fr;padding:26px 20px}
+    .grid,.shots{grid-template-columns:1fr 1fr}
+    .about-grid{grid-template-columns:1fr}
+    nav .links{display:none}
+    section{padding:40px 0 4px}
+  }
+  @media (max-width:480px){ .grid,.shots{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="icon.png" alt="AIO မြန်မာ ပြက္ခဒိန် icon">
+    <div class="brand">AIO မြန်မာ ပြက္ခဒိန်<small>AIO Myanmar Calendar</small></div>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#download">Download</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="glass">
+      <div>
+        <span class="badge">v1.0.0</span>
+        <h1>AIO မြန်မာ ပြက္ခဒိန်</h1>
+        <p class="lead">မြန်မာရက်စွဲ + အင်္ဂလိပ်ရက်စွဲ၊ လ၊ ဥပုသ်၊ ပိတ်ရက် — တစ်နေရာတည်းမှာ။ အော့ဖ်လိုင်း၊ အကောင့်မလို၊ ကြော်ငြာမပါ။</p>
+        <p class="clock">🕐 အခု မြန်မာအချိန် — <span id="clock">--:--:--</span></p>
+        <div class="btns">
+          <a class="btn" href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest">⬇ Download APK</a>
+          <a class="btn ghost" href="#screenshots">Screenshots ကြည့်မယ်</a>
+        </div>
+        <p class="note"><span class="badge soon">Coming soon — v1.0.0</span><br>
+        v1.0.0 release ကို GitHub Actions က APK ဆောက်ပြီးမှ ထုတ်ပေးပါမယ်။ Repo မတင်ရသေးလို့ အခု Download လင့်ခ်နှိပ်ရင် 404 ဖြစ်နိုင်ပါတယ် — release ထွက်တာနဲ့ ဒီလင့်ခ်ကနေ ဒေါင်းလို့ရပါမယ်။</p>
+      </div>
+      <figure class="hero-shot">
+        <img src="screenshots/home_default.png" alt="AIO မြန်မာ ပြက္ခဒိန် Home — Soft Glass">
+        <figcaption>Soft Glass ဒီဇိုင်း — Home</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="features">
+  <h2>✨ Features — ဘာတွေပါလဲ</h2>
+  <p class="sub">မြန်မာပြက္ခဒိန်ကို ခေတ်မီတဲ့ app တစ်ခုအဖြစ် — လိုအပ်တာမှန်သမျှ တစ်နေရာတည်း။</p>
+  <div class="grid">
+    <div class="glass feat"><div class="ic">🗓️</div><h3>မြန်မာပြက္ခဒိန်</h3><p>မြန်မာရက် + အင်္ဂလိပ်ရက် တစ်ပြိုင်တည်း၊ သာသနာနှစ်၊ ရမ်းနှစ်၊ လဆန်း/လဆုတ်၊ လ အခြေအနေ။</p></div>
+    <div class="glass feat"><div class="ic">🌕</div><h3>လ + ဥပုသ်</h3><p>လပြည့်/လကွယ်/ဥပုသ်နေ့အထိ ရက်အရေအတွက်၊ လအခြေအနေနဲ့ နဂါးခေါင်း လှည့်ရာ။</p></div>
+    <div class="glass feat"><div class="ic">🔭</div><h3>Views</h3><p>Week၊ မြန်မာလ၊ Agenda (လာမယ့်ရက် ၃၀)၊ Day View — ရက်ရွေးပြီး အသေးစိတ် ကြည့်နိုင်တယ်။</p></div>
+    <div class="glass feat"><div class="ic">🙏</div><h3>ကုသိုလ်မှတ်တမ်း</h3><p>အလှူငွေ၊ ၅ပါး/၈ပါးသီလ၊ တရားထိုင်မိနစ် — တစ်လစာ စုစုပေါင်း ဇယားနဲ့ မှတ်နိုင်တယ်။</p></div>
+    <div class="glass feat"><div class="ic">📝</div><h3>Notes</h3><p>ရက်တစ်ရက်ချင်းစီ မှတ်စုရေးနိုင်တယ်။ မှတ်စုရှိတဲ့ ရက်မှာ ပြက္ခဒိန်မှာ အစက်ပြတယ်။</p></div>
+    <div class="glass feat"><div class="ic">⭐</div><h3>ရက်ကောင်းများ</h3><p>ရက်ရာဇာ (ပြဿဒါးမပါ) ရက်ကောင်းတွေ — လာမယ့် ရက် ၃၀ အတွင်း ရှာပေးတယ်။</p></div>
+    <div class="glass feat"><div class="ic">🔔</div><h3>Notification / Alarm</h3><p>Event၊ ပိတ်ရက်၊ ဥပုသ်၊ လပြည့် သတိပေးချက် — အချိန်ရွေးပြီး အသံနဲ့ သတိပေးတယ်။</p></div>
+    <div class="glass feat"><div class="ic">📱</div><h3>Home Widgets</h3><p>Today၊ Moon၊ Week၊ Countdown widget ၄ မျိုး — နာရီ:မိနစ်:စက္ကန့် တိုက်ရိုက်လည်တယ်။</p></div>
+    <div class="glass feat"><div class="ic">🪟</div><h3>Soft Glass Theme</h3><p>မှန်သားလို မှုန်မှုန်လေး၊ ရွှေရောင်ဘောင် — theme ၁၄ မျိုး၊ AIO Gold လည်း ရွေးလို့ရ။</p></div>
+    <div class="glass feat"><div class="ic">🖨️</div><h3>Calendar Studio</h3><p>Template ၈ မျိုး — ကိုယ်တိုင် ပြက္ခဒိန်ဒီဇိုင်းလုပ်ပြီး PDF / PNG ထုတ်နိုင်တယ်။</p></div>
+    <div class="glass feat"><div class="ic">🔄</div><h3>Converter</h3><p>မြန်မာ ↔ အင်္ဂလိပ် ရက်စွဲကူးပြောင်းခြင်း၊ ရက်ကွာခြားချက်၊ လ ရှာဖွေခြင်း။</p></div>
+    <div class="glass feat"><div class="ic">📶</div><h3>Offline • အကောင့်မလို</h3><p>အင်တာနက်မလို၊ Firebase မရှိ၊ Login မလို။ ဒေတာအကုန် ဖုန်းထဲမှာပဲ သိမ်းတယ်။</p></div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <h2>📸 Screenshots</h2>
+  <p class="sub">App အစစ်ရဲ့ ပုံများ — Soft Glass ဒီဇိုင်း (default)။</p>
+  <div class="shots">
+    <figure class="glass"><img src="screenshots/home_default.png" alt="Home — Soft Glass"><figcaption>Home — ပြက္ခဒိန် + Live Clock</figcaption></figure>
+    <figure class="glass"><img src="screenshots/views.png" alt="Views"><figcaption>Views — Week / Agenda / Merit</figcaption></figure>
+    <figure class="glass"><img src="screenshots/day_detail.png" alt="Day Detail"><figcaption>Day Detail — လူနက္ခတ် + နဂါးခေါင်း</figcaption></figure>
+    <figure class="glass"><img src="screenshots/holidays.png" alt="Holidays"><figcaption>Holidays — ပိတ်ရက် ၁၈ ရက်</figcaption></figure>
+    <figure class="glass"><img src="screenshots/converter.png" alt="Converter"><figcaption>Converter — ရက်စွဲကူးပြောင်းခြင်း</figcaption></figure>
+    <figure class="glass"><img src="screenshots/settings.png" alt="Settings"><figcaption>Settings — Theme + Font Size</figcaption></figure>
+  </div>
+</section>
+
+<section id="download" class="dl">
+  <h2>⬇ Download</h2>
+  <p class="sub">Android APK — GitHub Releases ကနေ တိုက်ရိုက်ဒေါင်းနိုင်ပါတယ်။</p>
+  <div class="glass">
+    <p style="margin-bottom:6px"><strong>AIO Myanmar Calendar v1.0.0</strong></p>
+    <p class="meta" style="margin-bottom:20px">Android 5.0+ • APK • ~10 MB • အော့ဖ်လိုင်း အသုံးပြုနိုင်သည်</p>
+    <a class="btn" href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest">⬇ Download APK — v1.0.0</a>
+    <p class="meta">ဒေါင်းပြီးရင် APK ကို နှိပ်ပြီး Install လုပ်ပါ။ (“Unknown sources” ခွင့်ပြုပေးဖို့ မေးရင် Allow လုပ်ပေးပါ။)<br>
+    Release မထွက်သေးပါက လင့်ခ်က 404 ပြပါမယ် — <span class="badge soon">Coming soon — v1.0.0</span><br>
+    Release တိုင်း GitHub Actions က အလိုအလျောက် ဆောက်ပေးပါတယ်: tag <code>v1.0.0</code> → APK + AAB။<br>
+    အရင်ဗားရှင်းများ: <a href="https://github.com/thantzinmyo/aio-myanmar-calendar/releases">github.com/thantzinmyo/aio-myanmar-calendar/releases</a></p>
+  </div>
+</section>
+
+<section id="changelog">
+  <h2>📋 Version / Changelog</h2>
+  <div class="glass ver">
+    <h3>v1.0.0 <span class="badge">Latest</span></h3>
+    <p class="date">2 December 2026 — ပထမဆုံး release</p>
+    <ul>
+      <li>မြန်မာပြက္ခဒိန် + အင်္ဂလိပ်ရက်စွဲ၊ လ၊ ဥပုသ်၊ ပိတ်ရက် (၁၈ ရက်)</li>
+      <li>Views: Week, မြန်မာလ, Agenda, Day View, Merit diary, Notes, ရက်ကောင်းများ</li>
+      <li>Notification / Alarm — Event, ပိတ်ရက်, ဥပုသ်, လပြည့် သတိပေးချက်</li>
+      <li>Home Widgets ၄ မျိုး (Today, Moon, Week, Countdown) — Live Clock HH:MM:SS</li>
+      <li>Soft Glass ဒီဇိုင်း (default) — theme ၁၄ မျိုး၊ Font Size ချိန်ညှိနိုင်သည်</li>
+      <li>Calendar Studio — Template ၈ မျိုး, PDF / PNG export</li>
+      <li>Converter — မြန်မာ ↔ အင်္ဂလိပ် ရက်စွဲကူးပြောင်းခြင်း</li>
+      <li>အော့ဖ်လိုင်း၊ အကောင့်မလို၊ ကြော်ငြာမပါ (AIO ကိုယ့်ကြော်ငြာသာ)</li>
+    </ul>
+  </div>
+</section>
+
+<section id="about">
+  <h2>ℹ️ About — AIO HUB PSM</h2>
+  <div class="about-grid">
+    <div class="glass">
+      <h3 style="margin-bottom:8px">AIO HUB PSM</h3>
+      <p>Premium Service Myanmar — ALL-IN-ONE • CONNECTED • PREMIUM</p>
+      <p style="margin-top:8px">VPN, Streaming, Software, Subscription နှင့် Support — မြန်မာပြည်သားများအတွက် အကောင်းဆုံး ဝန်ဆောင်မှုများ။</p>
+    </div>
+    <div class="glass">
+      <h3 style="margin-bottom:8px">ဆက်သွယ်ရန်</h3>
+      <ul>
+        <li>📢 Channel: <a href="https://t.me/aiohubpsmshop">t.me/aiohubpsmshop</a></li>
+        <li>👤 Admin: <a href="https://t.me/DoubleT2245">t.me/DoubleT2245</a></li>
+        <li>💬 Support Group: <a href="https://t.me/aiohubsupport">t.me/aiohubsupport</a></li>
+        <li>💻 Source: <a href="https://github.com/thantzinmyo/aio-myanmar-calendar">GitHub — aio-myanmar-calendar</a></li>
+      </ul>
+      <p style="margin-top:10px">Developer By Thant Zin Myo<br>Products by AIO HUB PSM</p>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <h2>❓ FAQ — မေးလေ့ရှိတဲ့ မေးခွန်းများ</h2>
+  <details class="glass"><summary>အခမဲ့လား? (Is it free?)</summary><p>ဟုတ်ကဲ့၊ အခမဲ့ပါ။ ဝယ်ယူစရာ၊ Subscription မရှိပါ။</p></details>
+  <details class="glass"><summary>အင်တာနက် လိုလား? (Does it work offline?)</summary><p>မလိုပါ။ ပြက္ခဒိန်တွက်ချက်မှုအကုန် ဖုန်းထဲမှာပဲ လုပ်ပါတယ်။ အော့ဖ်လိုင်း အပြည့်အဝ သုံးနိုင်ပါတယ်။</p></details>
+  <details class="glass"><summary>အကောင့် ဖွင့်ဖို့ လိုလား? (Do I need an account?)</summary><p>မလိုပါ။ Login မရှိ၊ Firebase မရှိ၊ ကိုယ်ရေးအချက်အလက် ဘာမှ မတောင်းပါ။</p></details>
+  <details class="glass"><summary>ကြော်ငြာ ပါလား? (Are there ads?)</summary><p>တတိယအဖွဲ့ကြော်ငြာ (AdMob စသည်) မပါ။ AIO HUB PSM ကိုယ့်ထုတ်ကုန် ကြော်ငြာလေးသာ Home မှာ ပေါ်ပါတယ်။</p></details>
+  <details class="glass"><summary>ဘယ် Android ဗားရှင်းနဲ့ သုံးလို့ရလဲ?</summary><p>Android 5.0 (Lollipop) နှင့်အထက် ဖုန်းတိုင်း သုံးလို့ရပါတယ်။</p></details>
+  <details class="glass"><summary>Update ဘယ်လို ရမလဲ?</summary><p>App ထဲမှာ In-App Update ပါတယ် — GitHub Releases ကနေ ဗားရှင်းအသစ် စစ်ပေးပါတယ်။ ဒီ website ကနေလည်း APK အသစ် ဒေါင်းနိုင်ပါတယ်။</p></details>
+</section>
+</main>
+
+<footer>
+  <div class="wrap"><div class="glass">
+    <p><strong>AIO မြန်မာ ပြက္ခဒိန် v1.0.0</strong> — Developer By Thant Zin Myo • Products by AIO HUB PSM</p>
+    <p>Calendar engine: <a href="https://pub.dev/packages/myanmar_calendar_dart">myanmar_calendar_dart</a> (Yan Naing Aye's algorithm) • MIT License</p>
+    <p style="margin-top:6px">© <span id="year">2026</span> AIO HUB PSM — All rights reserved.</p>
+  </div></div>
+</footer>
+
+<script>
+// Live Myanmar clock (UTC+6:30), ticks every second — like the app's hero clock.
+function tick(){
+  var now = new Date(Date.now() + (new Date().getTimezoneOffset() + 390) * 60000);
+  function p(n){ return String(n).padStart(2, '0'); }
+  var el = document.getElementById('clock');
+  if (el) el.textContent = p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
+}
+tick(); setInterval(tick, 1000);
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moon widget: current moon phase + days to full moon.
+     Tap opens Day Detail (today). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_glass_bg"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="လအခြေအနေ"
+        android:textSize="12sp"
+        android:textColor="#8A6D1B"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_moon_phase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="လဆုတ်"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#1B2430" />
+
+    <TextView
+        android:id="@+id/widget_moon_full_in"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="လပြည့်နေ့အထိ 5 ရက်"
+        android:textSize="15sp"
+        android:textColor="#4A5568" />
+
+    <TextClock
+        android:id="@+id/widget_clock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:format24Hour="HH:mm:ss"
+        android:format12Hour="hh:mm:ss a"
+        android:text="18:13:22"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="#8A6D1B" />
+
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="AIO Myanmar Calendar"
+        android:textSize="11sp"
+        android:textColor="#8A94A6"
+        android:layout_marginTop="4dp" />
+</LinearLayout>

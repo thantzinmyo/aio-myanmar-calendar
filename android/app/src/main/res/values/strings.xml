@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_desc">AIO Calendar — today, Myanmar date and moon</string>
+    <string name="widget_moon_desc">AIO Calendar — moon phase and days to full moon</string>
+    <string name="widget_week_desc">AIO Calendar — this week</string>
+    <string name="widget_countdown_desc">AIO Calendar — days to the next public holiday</string>
+</resources>

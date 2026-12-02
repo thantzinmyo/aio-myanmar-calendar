@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+
+import '../widgets/glass_card.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// About AIO HUB PSM — brand, contacts, credits.
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  static const String kChannel = 'https://t.me/aiohubpsmshop';
+  static const String kAdmin = 'https://t.me/DoubleT2245';
+  static const String kGroup = 'https://t.me/aiohubsupport';
+
+  Future<void> _open(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('About')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Center(
+            child: GlassCard(
+              padding: const EdgeInsets.all(12),
+              child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(
+                'assets/icon/icon-1024.png',
+                width: 120,
+                height: 120,
+                errorBuilder: (_, __, ___) => const Icon(Icons.calendar_month, size: 96),
+              ),
+            ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Center(
+            child: Text(
+              'AIO Myanmar Calendar',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const Center(child: Text('Version 1.0.0+1')),
+          const SizedBox(height: 8),
+          const Center(
+            child: Text(
+              'AIO HUB PSM\nPremium Service Myanmar',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFD4AF37)),
+            ),
+          ),
+          const Center(
+            child: Text(
+              'ALL-IN-ONE | CONNECTED | PREMIUM',
+              style: TextStyle(letterSpacing: 2, fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Center(
+            child: Text(
+              'Developer By Thant Zin Myo',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Center(
+            child: Text(
+              'Products by AIO HUB PSM',
+              style: TextStyle(fontSize: 15),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const GlassCard(
+            child: Text(
+              'မြန်မာရက် နှင့် အင်္ဂလိပ်ရက် တစ်ပြိုင်တည်း၊ လအခြေအနေ၊ နက္ခတ်၊ ပိတ်ရက်၊ အဖြစ်အပျက်များ နှင့် ပုံနှိပ်ပြက္ခဒိန်များ — အားလုံး offline ဖြင့် အသုံးပြုနိုင်ပါသည်။',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 20),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.send),
+              title: const Text('Telegram Channel'),
+              subtitle: const Text('@aiohubpsmshop'),
+              onTap: () => _open(kChannel),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.person),
+              title: const Text('Admin'),
+              subtitle: const Text('@DoubleT2245'),
+              onTap: () => _open(kAdmin),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.group),
+              title: const Text('Support Group'),
+              subtitle: const Text('@aiohubsupport'),
+              onTap: () => _open(kGroup),
+            ),
+          ),
+          const Divider(),
+          const GlassCard(
+            margin: EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              title: Text('Calendar engine'),
+            subtitle: Text(
+              'Myanmar calendar calculations via myanmar_calendar_dart (pub.dev). '
+              'Traditional Myanmar astrology sources.',
+            ),
+            ),
+          ),
+          const GlassCard(
+            margin: EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              title: Text('License'),
+            subtitle: Text(
+              'MIT License. This app was built original — themes, layouts and Studio '
+              'templates are original designs inspired by the general idea of open '
+              'Myanmar calendar apps, not copies of their code or assets.',
+            ),
+            ),
+          ),
+          const Center(
+            child: Text('Made by AIO HUB PSM', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+}

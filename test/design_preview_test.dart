@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:aio_myanmar_calendar/ads/promo_banner.dart';
+import 'package:aio_myanmar_calendar/ads/promo_service.dart';
+import 'package:aio_myanmar_calendar/screens/about_screen.dart';
+import 'package:aio_myanmar_calendar/screens/converter_screen.dart';
+import 'package:aio_myanmar_calendar/screens/day_detail_screen.dart';
+import 'package:aio_myanmar_calendar/screens/events_screen.dart';
+import 'package:aio_myanmar_calendar/screens/holidays_screen.dart';
+import 'package:aio_myanmar_calendar/screens/home_screen.dart';
+import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
+import 'package:aio_myanmar_calendar/screens/studio_screen.dart';
+import 'package:aio_myanmar_calendar/screens/views_screen.dart';
+import 'package:aio_myanmar_calendar/services/settings_service.dart';
+import 'package:aio_myanmar_calendar/themes/app_themes.dart';
+import 'package:aio_myanmar_calendar/widgets/live_clock.dart';
+
+/// Design preview: renders the real screens and captures golden PNGs.
+/// Run with: flutter test --update-goldens test/design_preview_test.dart
+/// Goldens land in test/goldens/ and are the design checkpoint for Alexander.
+Future<void> _loadFonts() async {
+  final regular = FontLoader('Padauk')
+    ..addFont(rootBundle.load('assets/fonts/Padauk-Regular.ttf'));
+  await regular.load();
+  final bold = FontLoader('Padauk')
+    ..addFont(rootBundle.load('assets/fonts/Padauk-Bold.ttf'));
+  await bold.load();
+}
+
+Widget _wrap(Widget child, AppSettings settings) {
+  final theme = themeById(settings.themeId);
+  final base = toThemeData(theme);
+  // Flutter 3.51 removed fontFamily from ThemeData.copyWith; apply via textTheme.
+  ThemeData withFont(ThemeData t) => t.copyWith(
+        textTheme: t.textTheme.apply(fontFamily: 'Padauk'),
+        primaryTextTheme: t.primaryTextTheme.apply(fontFamily: 'Padauk'),
+      );
+  return ChangeNotifierProvider<AppSettings>.value(
+    value: settings,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: withFont(base),
+      darkTheme: withFont(base),
+      themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      // Same global font-size scale as lib/main.dart.
+      builder: (context, c) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(settings.fontScale),
+        ),
+        child: c!,
+      ),
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+// Fresh-install default is Soft Glass (Alexander, 2026-12-02).
+Future<AppSettings> _settings({String themeId = 'soft_glass'}) async {
+  SharedPreferences.setMockInitialValues({});
+  final s = AppSettings();
+  await s.load();
+  s.themeId = themeId;
+  return s;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    // Freeze the Home hero live clock so goldens are deterministic.
+    LiveClock.debugFrozenTime = DateTime(2026, 12, 2, 18, 13, 22);
+    await _loadFonts();
+  });
+
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    Widget child,
+    AppSettings settings,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_wrap(child, settings));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('design: home default (Soft Glass) with promo banner', (tester) async {
+    final s = await _settings();
+    await shot(
+      tester,
+      'home_default',
+      Column(
+        children: const [
+          Expanded(child: HomeScreen()),
+          PromoBanner(promos: fallbackPromos),
+        ],
+      ),
+      s,
+    );
+  });
+
+  testWidgets('design: home AIO Gold with promo banner', (tester) async {
+    final s = await _settings(themeId: 'aio_gold');
+    await shot(
+      tester,
+      'home_gold',
+      Column(
+        children: const [
+          Expanded(child: HomeScreen()),
+          PromoBanner(promos: fallbackPromos),
+        ],
+      ),
+      s,
+    );
+  });
+
+  testWidgets('design: home Jade theme', (tester) async {
+    final s = await _settings(themeId: 'jade');
+    await shot(tester, 'home_jade', const HomeScreen(), s);
+  });
+
+  testWidgets('design: home Thadingyut theme', (tester) async {
+    final s = await _settings(themeId: 'thadingyut');
+    await shot(tester, 'home_thadingyut', const HomeScreen(), s);
+  });
+
+  testWidgets('design: day details', (tester) async {
+    final s = await _settings();
+    await shot(
+      tester,
+      'day_detail',
+      DayDetailScreen(date: DateTime(2026, 12, 2)),
+      s,
+    );
+  });
+
+  testWidgets('design: holidays', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'holidays', const HolidaysScreen(), s);
+  });
+
+  testWidgets('design: converter', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'converter', const ConverterScreen(), s);
+  });
+
+  testWidgets('design: studio', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'studio', const StudioScreen(), s);
+  });
+
+  testWidgets('design: events', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'events', const EventsScreen(), s);
+  });
+
+  testWidgets('design: settings', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'settings', const SettingsScreen(), s);
+  });
+
+  testWidgets('design: settings font size section', (tester) async {
+    final s = await _settings();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_wrap(const SettingsScreen(), s));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(
+      find.text('စာလုံးအရွယ်အစား'),
+      300,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/settings_font_size.png'),
+    );
+  });
+
+  testWidgets('design: about', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'about', const AboutScreen(), s);
+  });
+
+  testWidgets('design: views hub', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'views', const ViewsScreen(), s);
+  });
+
+  test('design: theme palette sanity', () {
+    expect(allCalendarThemes.length, greaterThanOrEqualTo(14));
+    expect(allCalendarThemes.first.id, 'soft_glass');
+    expect(themeById('soft_glass').isGlass, isTrue);
+    expect(themeById('aio_gold').isDark, isTrue);
+    expect(themeById('nope').id, 'soft_glass');
+  });
+}

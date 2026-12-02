@@ -1,0 +1,274 @@
+// In-app update check: compares the running version against a JSON
+// endpoint (or the GitHub Releases API as a fallback).
+// All network errors return null — this service never throws.
+
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// No remote check URL is configured yet: the update-check endpoint
+/// (or release feed) URL is set after the repository is created.
+/// Pass an explicit [updateCheckUrl] to [checkForUpdate] meanwhile.
+const String kDefaultUpdateCheckUrl = '';
+
+/// GitHub repository used by the GitHub Releases fallback, in
+/// "owner/repo" form.
+const String kFallbackRepo = 'thantzinmyo/aio-myanmar-calendar';
+
+/// Information about an available app update.
+class AppUpdateInfo {
+  final String latestVersion;
+  final int latestBuildNumber;
+  final String releaseNotes;
+  final String apkUrl;
+  final String releaseUrl;
+  final bool forceUpdate;
+
+  const AppUpdateInfo({
+    required this.latestVersion,
+    required this.latestBuildNumber,
+    this.releaseNotes = '',
+    this.apkUrl = '',
+    this.releaseUrl = '',
+    this.forceUpdate = false,
+  });
+
+  factory AppUpdateInfo.fromJson(Map<String, dynamic> json) {
+    return AppUpdateInfo(
+      latestVersion: json['latestVersion'] as String? ??
+          json['latest_version'] as String? ??
+          '',
+      latestBuildNumber: json['latestBuildNumber'] is int
+          ? json['latestBuildNumber'] as int
+          : int.tryParse(
+                  '${json['latestBuildNumber'] ?? json['latest_build_number'] ?? 0}') ??
+              0,
+      releaseNotes: json['releaseNotes'] as String? ??
+          json['release_notes'] as String? ??
+          '',
+      apkUrl:
+          json['apkUrl'] as String? ?? json['apk_url'] as String? ?? '',
+      releaseUrl: json['releaseUrl'] as String? ??
+          json['release_url'] as String? ??
+          '',
+      forceUpdate: json['forceUpdate'] == true ||
+          json['force_update'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'latestVersion': latestVersion,
+      'latestBuildNumber': latestBuildNumber,
+      'releaseNotes': releaseNotes,
+      'apkUrl': apkUrl,
+      'releaseUrl': releaseUrl,
+      'forceUpdate': forceUpdate,
+    };
+  }
+}
+
+/// Compare two semantic version strings.
+///
+/// Returns -1 when [a] < [b], 0 when equal, 1 when [a] > [b].
+/// A build suffix after '+' (e.g. "1.0.0+1") is ignored, a leading
+/// "v"/"V" is ignored, missing segments count as 0, and non-numeric
+/// segments count as 0, so "1.2" == "1.2.0" and "1.2.0" < "1.10.0".
+int compareVersions(String a, String b) {
+  List<int> parse(String version) {
+    String cleaned = version.trim();
+    if (cleaned.startsWith('v') || cleaned.startsWith('V')) {
+      cleaned = cleaned.substring(1);
+    }
+    // Ignore the build suffix after '+'.
+    final int plus = cleaned.indexOf('+');
+    if (plus >= 0) cleaned = cleaned.substring(0, plus);
+    // Ignore any pre-release suffix after '-' for the numeric compare;
+    // the numeric segments decide the ordering.
+    final int dash = cleaned.indexOf('-');
+    if (dash >= 0) cleaned = cleaned.substring(0, dash);
+    if (cleaned.isEmpty) return <int>[];
+    return cleaned
+        .split('.')
+        .map((String part) => int.tryParse(part.trim()) ?? 0)
+        .toList();
+  }
+
+  final List<int> aParts = parse(a);
+  final List<int> bParts = parse(b);
+  final int length = aParts.length > bParts.length
+      ? aParts.length
+      : bParts.length;
+  for (int i = 0; i < length; i++) {
+    final int aValue = i < aParts.length ? aParts[i] : 0;
+    final int bValue = i < bParts.length ? bParts[i] : 0;
+    if (aValue < bValue) return -1;
+    if (aValue > bValue) return 1;
+  }
+  return 0;
+}
+
+/// True when [latest] is a newer version than [current].
+bool isUpdateAvailable(String current, String latest) {
+  if (latest.trim().isEmpty) return false;
+  return compareVersions(current, latest) < 0;
+}
+
+int _parseBuildNumber(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) {
+    // A tag like "v1.2.3+5" carries the build number after '+'.
+    final int plus = value.indexOf('+');
+    if (plus >= 0) return int.tryParse(value.substring(plus + 1)) ?? 0;
+    return int.tryParse(value.trim()) ?? 0;
+  }
+  return 0;
+}
+
+String _stripVersionPrefix(String tag) {
+  String cleaned = tag.trim();
+  if (cleaned.startsWith('v') || cleaned.startsWith('V')) {
+    cleaned = cleaned.substring(1);
+  }
+  return cleaned;
+}
+
+/// Fetch update information and return it only when an update is
+/// actually available (or forced). Returns null when there is no
+/// update, no URL is configured, the response cannot be parsed, or
+/// any network error occurs — never throws.
+///
+/// When [updateCheckUrl] is given (or [kDefaultUpdateCheckUrl] is
+/// non-empty) that JSON endpoint is used. It is expected to return
+/// keys: `latest_version`, `latest_build_number`, `min_build_number`,
+/// `force_update`, `release_notes`, `apk_url`, `release_url`.
+/// Otherwise the GitHub Releases API for [kFallbackRepo] is used and
+/// `tag_name`, `body`, `html_url` and the `.apk` asset are parsed.
+Future<AppUpdateInfo?> checkForUpdate({
+  required String currentVersion,
+  required int currentBuildNumber,
+  String? updateCheckUrl,
+}) async {
+  final String url = (updateCheckUrl ?? kDefaultUpdateCheckUrl).trim();
+  try {
+    if (url.isNotEmpty) {
+      return await _checkCustomUrl(
+        url,
+        currentVersion: currentVersion,
+        currentBuildNumber: currentBuildNumber,
+      );
+    }
+    return await _checkGitHubReleases(
+      currentVersion: currentVersion,
+      currentBuildNumber: currentBuildNumber,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<AppUpdateInfo?> _checkCustomUrl(
+  String url, {
+  required String currentVersion,
+  required int currentBuildNumber,
+}) async {
+  final http.Response response = await http
+      .get(
+        Uri.parse(url),
+        headers: <String, String>{'Accept': 'application/json'},
+      )
+      .timeout(const Duration(seconds: 10));
+  if (response.statusCode < 200 || response.statusCode >= 300) {
+    return null;
+  }
+  final Object? decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic>) return null;
+
+  final String latestVersion =
+      '${decoded['latest_version'] ?? decoded['latestVersion'] ?? ''}';
+  if (latestVersion.isEmpty) return null;
+
+  final int latestBuild = _parseBuildNumber(
+    decoded['latest_build_number'] ?? decoded['latestBuildNumber'],
+  );
+  final int minBuild = _parseBuildNumber(
+    decoded['min_build_number'] ?? decoded['minBuildNumber'],
+  );
+  bool forceUpdate = decoded['force_update'] == true ||
+      decoded['forceUpdate'] == true;
+  if (minBuild > 0 && currentBuildNumber < minBuild) {
+    forceUpdate = true;
+  }
+
+  final bool available = isUpdateAvailable(currentVersion, latestVersion) ||
+      (latestBuild > 0 && latestBuild > currentBuildNumber) ||
+      forceUpdate;
+  if (!available) return null;
+
+  return AppUpdateInfo(
+    latestVersion: _stripVersionPrefix(latestVersion),
+    latestBuildNumber: latestBuild,
+    releaseNotes:
+        '${decoded['release_notes'] ?? decoded['releaseNotes'] ?? ''}',
+    apkUrl: '${decoded['apk_url'] ?? decoded['apkUrl'] ?? ''}',
+    releaseUrl:
+        '${decoded['release_url'] ?? decoded['releaseUrl'] ?? ''}',
+    forceUpdate: forceUpdate,
+  );
+}
+
+Future<AppUpdateInfo?> _checkGitHubReleases({
+  required String currentVersion,
+  required int currentBuildNumber,
+}) async {
+  final Uri uri = Uri.parse(
+    'https://api.github.com/repos/$kFallbackRepo/releases/latest',
+  );
+  final http.Response response = await http
+      .get(
+        uri,
+        headers: <String, String>{
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'aio-myanmar-calendar',
+        },
+      )
+      .timeout(const Duration(seconds: 10));
+  if (response.statusCode < 200 || response.statusCode >= 300) {
+    return null;
+  }
+  final Object? decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic>) return null;
+
+  final String tag = '${decoded['tag_name'] ?? ''}';
+  if (tag.isEmpty) return null;
+  final String latestVersion = _stripVersionPrefix(tag);
+  final int latestBuild = _parseBuildNumber(tag);
+
+  String apkUrl = '';
+  final Object? assets = decoded['assets'];
+  if (assets is List) {
+    for (final Object? asset in assets) {
+      if (asset is Map<String, dynamic>) {
+        final String name = '${asset['name'] ?? ''}';
+        if (name.toLowerCase().endsWith('.apk')) {
+          apkUrl = '${asset['browser_download_url'] ?? ''}';
+          break;
+        }
+      }
+    }
+  }
+
+  final bool available = isUpdateAvailable(currentVersion, latestVersion) ||
+      (latestBuild > 0 && latestBuild > currentBuildNumber);
+  if (!available) return null;
+
+  return AppUpdateInfo(
+    latestVersion: latestVersion,
+    latestBuildNumber: latestBuild,
+    releaseNotes: '${decoded['body'] ?? ''}',
+    apkUrl: apkUrl,
+    releaseUrl: '${decoded['html_url'] ?? ''}',
+    forceUpdate: false,
+  );
+}

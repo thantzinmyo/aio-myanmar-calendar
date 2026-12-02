@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../data/holidays.dart';
+import '../services/notification_service.dart';
+import '../services/settings_service.dart';
+import '../themes/app_themes.dart';
+import '../widgets/glass_card.dart';
+
+/// Holidays: searchable, filterable, with details.
+class HolidaysScreen extends StatefulWidget {
+  const HolidaysScreen({super.key});
+
+  @override
+  State<HolidaysScreen> createState() => _HolidaysScreenState();
+}
+
+class _HolidaysScreenState extends State<HolidaysScreen> {
+  String _query = '';
+  HolidayType? _filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = themeById(settings.themeId);
+    final my = settings.isMyanmar;
+    final now = DateTime.now();
+    var list = allHolidays.where((h) {
+      if (_filter != null && h.type != _filter) return false;
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return h.nameMy.contains(_query) ||
+          h.nameEn.toLowerCase().contains(q);
+    }).toList();
+    // Upcoming first; variable-date holidays (no fixed date) sort last.
+    list = sortHolidaysByNextOccurrence(list, now);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(my ? 'ပိတ်ရက်များ' : 'Holidays'),
+      ),
+      body: Column(
+        children: [
+          GlassCard(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            borderRadius: 16,
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: my ? 'ရှာဖွေရန်...' : 'Search...',
+                prefixIcon: const Icon(Icons.search),
+                border: InputBorder.none,
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            borderRadius: 16,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+              children: [
+                _chip(my ? 'အားလုံး' : 'All', _filter == null, () => setState(() => _filter = null)),
+                ...HolidayType.values.map(
+                  (t) => _chip(_typeName(t, my), _filter == t, () => setState(() => _filter = t)),
+                ),
+              ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ListView.builder(
+              itemCount: list.length,
+              itemBuilder: (_, i) {
+                final h = list[i];
+                // Variable-date holidays have no date to show — never
+                // invent one (no fake 1/1/2027). Circle shows '—'.
+                final next = nextOccurrence(h, now);
+                final isVariable = next == null;
+                return GlassCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: theme.accent,
+                      child: Text(
+                        isVariable ? '—' : '${next.day}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    title: Text(my ? h.nameMy : h.nameEn),
+                    subtitle: Text(
+                      isVariable
+                          ? (my
+                              ? 'ရက်စွဲ နှစ်စဉ် ပြောင်းလဲသည်'
+                              : 'Date announced annually')
+                          : '${next.day}/${next.month}/${next.year}'
+                              '${h.westernMonth != null ? '' : ' | ${my ? 'မြန်မာရက်' : 'Myanmar date'}'}',
+                    ),
+                    trailing: Text(
+                      _typeName(h.type, my),
+                      style: TextStyle(color: theme.accent, fontSize: 12),
+                    ),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (dialogCtx) => GlassAlertDialog(
+                        title: Text(my ? h.nameMy : h.nameEn),
+                        content: Text(my ? h.descriptionMy : h.descriptionEn),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogCtx),
+                            child: Text(my ? 'ပိတ်မည်' : 'Close'),
+                          ),
+                          if (!isVariable)
+                            FilledButton(
+                              onPressed: () async {
+                                final settings = context.read<AppSettings>();
+                                await NotificationService.scheduleAt(
+                                  id: 8000 + h.id.hashCode.abs() % 1000,
+                                  title: my ? h.nameMy : h.nameEn,
+                                  body: my
+                                      ? 'မနက်ဖြန် ပိတ်ရက်နေ့ ဖြစ်ပါသည်'
+                                      : 'Holiday tomorrow',
+                                  when: NotificationService.dayBeforeTrigger(
+                                    date: next,
+                                    hour: settings.holidayReminderHour,
+                                    minute: settings.holidayReminderMinute,
+                                  ),
+                                );
+                                if (dialogCtx.mounted) {
+                                  Navigator.pop(dialogCtx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(my
+                                          ? 'တစ်ရက်ကြို သတိပေးမည်'
+                                          : 'Reminder set for the day before'),
+                                    ),
+                                  );
+                                }
+                              },
+                              child: Text(my ? 'တစ်ရက်ကြို သတိပေးမည်' : 'Remind me'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => onTap()),
+    );
+  }
+
+  String _typeName(HolidayType t, bool my) {
+    switch (t) {
+      case HolidayType.public:
+        return my ? 'အများပြည်သူ' : 'Public';
+      case HolidayType.religious:
+        return my ? 'ဘာသာ' : 'Religious';
+      case HolidayType.cultural:
+        return my ? 'ယဉ်ကျေးမှု' : 'Cultural';
+      case HolidayType.international:
+        return my ? 'နိုင်ငံတကာ' : 'International';
+      case HolidayType.observance:
+        return my ? 'အထိမ်းအမှတ်' : 'Observance';
+    }
+  }
+}
+
+/// Next occurrence of [h] on or after [now], or `null` for
+/// variable-date holidays (Eid, Deepavali, Chinese New Year, Shan New
+/// Year) — their date is announced annually and must never be guessed.
+/// The old code fell back to 1/1 of next year, which displayed a fake
+/// date; callers must handle the `null` case explicitly.
+DateTime? nextOccurrence(Holiday h, DateTime now) {
+  if (h.isVariableDate) return null;
+  if (h.westernMonth != null && h.westernDay != null) {
+    var d = DateTime(now.year, h.westernMonth!, h.westernDay!);
+    if (d.isBefore(DateTime(now.year, now.month, now.day))) {
+      d = DateTime(now.year + 1, h.westernMonth!, h.westernDay!);
+    }
+    return d;
+  }
+  // Myanmar-date holidays: scan forward for the match.
+  for (var i = 0; i < 400; i++) {
+    final d = DateTime(now.year, now.month, now.day).add(Duration(days: i));
+    if (holidaysOnWestern(d).any((x) => x.id == h.id)) return d;
+  }
+  return DateTime(now.year + 1, 1, 1);
+}
+
+/// Holidays sorted upcoming-first; variable-date holidays sort last
+/// (after every dated holiday), in their original order.
+List<Holiday> sortHolidaysByNextOccurrence(List<Holiday> input, DateTime now) {
+  final list = List<Holiday>.of(input);
+  list.sort((a, b) {
+    if (a.isVariableDate && !b.isVariableDate) return 1;
+    if (!a.isVariableDate && b.isVariableDate) return -1;
+    if (a.isVariableDate && b.isVariableDate) return 0;
+    return nextOccurrence(a, now)!.compareTo(nextOccurrence(b, now)!);
+  });
+  return list;
+}
