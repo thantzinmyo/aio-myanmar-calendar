@@ -9,6 +9,7 @@
 <meta property="og:description" content="မြန်မာပြက္ခဒိန်၊ လ၊ ဥပုသ်၊ ပိတ်ရက်၊ Widget — အော့ဖ်လိုင်း၊ အကောင့်မလို။">
 <meta property="og:image" content="icon.png">
 <link rel="icon" href="icon.png">
+<link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
@@ -581,15 +582,31 @@ document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
     b.setAttribute('aria-pressed', b.getAttribute('data-theme-btn') === cur ? 'true' : 'false');
   });
 })();
-// Mobile menu: close it when a link inside is tapped, or when tapping elsewhere.
-var menu = document.querySelector('.menu');
-if (menu) {
-  menu.querySelectorAll('.menu-links a').forEach(function (a) {
-    a.addEventListener('click', function () { menu.removeAttribute('open'); });
+// Direct PWA install from this page: Chrome fires `beforeinstallprompt`
+// here because the root manifest (/manifest.json, scope /) covers this
+// page and /sw.js controls it. Tapping an "Install လုပ်မယ်" button then
+// opens the native install prompt right here — no second screen. If the
+// prompt is not available (already installed, iOS Safari, or the worker
+// has not taken control yet), the buttons stay plain links to /app/,
+// where the app's own Install button lives.
+var aioDeferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  aioDeferredPrompt = e;
+});
+window.addEventListener('appinstalled', function () { aioDeferredPrompt = null; });
+document.querySelectorAll('a.btn.pwa').forEach(function (btn) {
+  btn.addEventListener('click', async function (e) {
+    if (aioDeferredPrompt) {
+      e.preventDefault();
+      aioDeferredPrompt.prompt();
+      try { await aioDeferredPrompt.userChoice; } catch (err) {}
+      aioDeferredPrompt = null;
+    }
   });
-  document.addEventListener('click', function (e) {
-    if (menu.hasAttribute('open') && !menu.contains(e.target)) menu.removeAttribute('open');
-  });
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(function () {});
 }
 </script>
 </body>
