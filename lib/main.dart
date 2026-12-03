@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ads/promo_banner.dart';
 import 'screens/about_screen.dart';
@@ -20,10 +21,12 @@ import 'screens/studio_screen.dart';
 import 'screens/views_screen.dart';
 import 'services/calendar_service.dart';
 import 'services/settings_service.dart';
+import 'services/update_service.dart';
 import 'services/widget_backend.dart';
 import 'services/widget_refresh.dart';
 import 'services/widget_service.dart';
 import 'themes/app_themes.dart';
+import 'widgets/update_dialog.dart';
 
 /// Global navigator key so home-widget taps can open a page.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -295,6 +298,77 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+
+  /// The automatic update check runs at most once per process, even
+  /// when MainShell is recreated or pushed again (a widget tap for
+  /// '/today' builds a second MainShell on top of the first).
+  static bool _autoUpdateCheckDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Automatic update check (v1.1.4): once per cold start, after
+    // the first frame, in the background — never blocks startup.
+    // MainShell only exists post-onboarding, so this never runs
+    // during onboarding. The dialog appears only when a newer
+    // version exists and this version was not already dismissed.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _autoCheckForUpdate(),
+    );
+  }
+
+  Future<void> _autoCheckForUpdate() async {
+    if (_autoUpdateCheckDone) return;
+    _autoUpdateCheckDone = true;
+    if (kIsWeb) return;
+    if (!mounted) return;
+    final AppSettings settings = Provider.of<AppSettings>(
+      context,
+      listen: false,
+    );
+    AppUpdateInfo? info;
+    try {
+      info = await checkForUpdate(
+        currentVersion: kAppVersion,
+        currentBuildNumber: kAppBuildNumber,
+        updateCheckUrl: settings.updateCheckUrl.isEmpty
+            ? null
+            : settings.updateCheckUrl,
+      );
+    } catch (_) {
+      // A failed check stays silent on the automatic path — no
+      // dialog, no status line, nothing. The user can still check
+      // by hand in Settings, where the failure is reported.
+      return;
+    }
+    if (info == null || !mounted) return;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!shouldShowAutoUpdate(
+      readDismissedAutoUpdateVersion(prefs),
+      info.latestVersion,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    final bool? go = await showUpdateAvailableDialog(
+      context: context,
+      info: info,
+      isMyanmar: settings.isMyanmar,
+    );
+    if (!mounted) return;
+    if (go == true) {
+      await downloadAndInstallUpdate(
+        context: context,
+        info: info,
+        settings: settings,
+      );
+    } else {
+      // Dismissed without starting the download: do not show the
+      // auto dialog again for this version (the manual Settings
+      // check still shows it). A newer version shows again.
+      await recordDismissedAutoUpdateVersion(prefs, info.latestVersion);
+    }
+  }
 
   static const List<Widget> _pages = <Widget>[
     HomeScreen(),
