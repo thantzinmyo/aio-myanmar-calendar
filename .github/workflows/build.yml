@@ -25,7 +25,14 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 secret is empty — release signing cannot proceed."
             exit 1
           fi
-          printf '%s' "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+          printf '%s' "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > android/app/upload-keystore.jks
+          # The secret value must decode to a real keystore: a paste that
+          # lost characters fails here loudly instead of much later at
+          # signing time.
+          if [ ! -s android/app/upload-keystore.jks ]; then
+            echo "::error::Decoded keystore is empty — ANDROID_KEYSTORE_BASE64 is not a valid base64 keystore."
+            exit 1
+          fi
           # Quoted heredoc: secret values are already interpolated by
           # GitHub, and must not be re-expanded by the shell (a password
           # may contain $ or backticks).
