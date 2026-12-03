@@ -307,4 +307,63 @@ void main() {
       expect(await AppUpdater().canInstallUnknownSources(), isTrue);
     });
   });
+
+  group('AppUpdater installApk', () {
+    const MethodChannel installChannel =
+        MethodChannel('aio.calendar/install');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(installChannel, null);
+    });
+
+    test('opens the installer through the channel with the APK path',
+        () async {
+      final List<MethodCall> calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(installChannel,
+              (MethodCall call) async {
+        calls.add(call);
+        return true;
+      });
+      final AppUpdater updater = AppUpdater();
+      final File file = await updater.apkFileForVersion(
+        '9.9.9-test-install',
+      );
+      await file.writeAsBytes(<int>[1, 2, 3]);
+      expect(await updater.installApk(file), isTrue);
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'installApk');
+      expect(
+        (calls.single.arguments as Map<Object?, Object?>)['path'],
+        file.path,
+      );
+    });
+
+    test('throws StateError when the channel reports a failure', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(installChannel,
+              (MethodCall call) async {
+        throw PlatformException(code: 'INSTALL_FAILED', message: 'nope');
+      });
+      final AppUpdater updater = AppUpdater();
+      final File file = await updater.apkFileForVersion(
+        '9.9.9-test-install',
+      );
+      await file.writeAsBytes(<int>[1, 2, 3]);
+      await expectLater(updater.installApk(file), throwsStateError);
+    });
+
+    test('throws StateError when no install channel handler exists',
+        () async {
+      // No mock registered: the test host has no such plugin, so the
+      // channel call fails and installApk reports it as a StateError.
+      final AppUpdater updater = AppUpdater();
+      final File file = await updater.apkFileForVersion(
+        '9.9.9-test-install',
+      );
+      await file.writeAsBytes(<int>[1, 2, 3]);
+      await expectLater(updater.installApk(file), throwsStateError);
+    });
+  });
 }
