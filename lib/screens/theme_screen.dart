@@ -5,6 +5,7 @@ import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/live_clock.dart';
 
 /// Dedicated Theme screen (Settings → Theme).
 ///
@@ -210,7 +211,7 @@ class _LivePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = theme;
-    final now = DateTime.now();
+    final now = LiveClock.now();
     final monday = now.subtract(Duration(days: (now.weekday - 1) % 7));
     const weekdays = ['လာ', 'ဂါ', 'ဟူး', 'တေး', 'ကြာ', 'နေ', 'နွေ'];
     return Column(

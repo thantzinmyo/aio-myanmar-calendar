@@ -5,6 +5,7 @@ import '../services/calendar_service.dart';
 import '../services/settings_service.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/live_clock.dart';
 import '../utils/date_utils.dart';
 
 /// Converter: Myanmar <-> Western, date difference/arithmetic, moon finder.
@@ -16,13 +17,13 @@ class ConverterScreen extends StatefulWidget {
 }
 
 class _ConverterScreenState extends State<ConverterScreen> {
-  DateTime _western = DateTime.now();
+  DateTime _western = LiveClock.now();
   int _myYear = 1388;
   int _myMonth = 8;
   int _myDay = 8;
   String _result = '';
-  DateTime _from = DateTime.now();
-  DateTime _to = DateTime.now().add(const Duration(days: 30));
+  DateTime _from = LiveClock.now();
+  DateTime _to = LiveClock.now().add(const Duration(days: 30));
   DateTime? _moonDate;
 
   @override
@@ -141,7 +142,7 @@ class _ConverterScreenState extends State<ConverterScreen> {
           const Divider(),
           _section(my ? 'လပြည့် ရှာဖွေရန်' : 'Moon phase finder'),
           FilledButton.tonal(
-            onPressed: () => setState(() => _moonDate = CalendarService.nextFullMoon(DateTime.now())),
+            onPressed: () => setState(() => _moonDate = CalendarService.nextFullMoon(LiveClock.now())),
             child: Text(my ? 'နောက်လပြည့်နေ့ ရှာမည်' : 'Find next full moon'),
           ),
           if (_moonDate != null)

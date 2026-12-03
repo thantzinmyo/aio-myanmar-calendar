@@ -4,6 +4,7 @@ import '../layouts/grid_layouts.dart';
 import '../services/calendar_service.dart';
 import '../themes/app_themes.dart';
 import '../utils/date_utils.dart';
+import 'live_clock.dart';
 
 /// A month grid cell's data, computed once per render.
 class DayCellData {
@@ -58,7 +59,7 @@ class MonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = daysInMonthGrid(year, month);
-    final today = DateTime.now();
+    final today = LiveClock.now();
     final rows = <Widget>[];
     for (var w = 0; w < days.length; w += 7) {
       final week = days.sublist(w, w + 7);

@@ -38,7 +38,7 @@ class WidgetsScreen extends StatelessWidget {
     final settings = context.watch<AppSettings>();
     final my = settings.isMyanmar;
     final theme = themeById(settings.themeId);
-    final now = DateTime.now();
+    final now = LiveClock.now();
     final today = CalendarService.dayFor(now);
     final fullMoon = CalendarService.nextFullMoon(now);
     final fullIn = fullMoon == null ? -1 : fullMoon.difference(now).inDays;

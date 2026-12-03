@@ -111,6 +111,10 @@ void main() {
   setUpAll(() async {
     // Freeze the Home hero live clock so goldens are deterministic.
     LiveClock.debugFrozenTime = DateTime(2026, 12, 2, 18, 13, 22);
+    // Freeze "today" too, same instant: the screens read the date
+    // through LiveClock.now(), so the goldens (drawn Dec 2) match
+    // on any later day instead of drifting at midnight.
+    LiveClock.debugFrozenNow = DateTime(2026, 12, 2, 18, 13, 22);
     await _loadFonts();
   });
 

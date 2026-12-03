@@ -16,6 +16,7 @@ import '../studio/studio_templates.dart';
 import '../themes/app_themes.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/live_clock.dart';
 import '../widgets/month_grid.dart';
 
 /// Calendar Studio: design wall/desk/social/story calendars from original
@@ -29,8 +30,8 @@ class StudioScreen extends StatefulWidget {
 
 class _StudioScreenState extends State<StudioScreen> {
   StudioTemplate _template = allStudioTemplates.first;
-  int _month = DateTime.now().month;
-  int _year = DateTime.now().year;
+  int _month = LiveClock.now().month;
+  int _year = LiveClock.now().year;
   String _title = 'AIO Myanmar Calendar';
   final _previewKey = GlobalKey();
 

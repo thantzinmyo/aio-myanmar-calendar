@@ -43,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = LiveClock.now();
     _shownMonth = DateTime(now.year, now.month);
     _selected = DateTime(now.year, now.month, now.day);
     _loadEvents();
@@ -124,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = themeById(settings.themeId);
     final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
-    final today = CalendarService.dayFor(DateTime.now());
+    final today = CalendarService.dayFor(LiveClock.now());
     final holidayDays = holidaysInMonth(_shownMonth.year, _shownMonth.month)
         .map((h) => DateTime(
               _shownMonth.year,
@@ -152,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.today),
             tooltip: my ? 'ဒီနေ့' : 'Today',
             onPressed: () {
-              final now = DateTime.now();
+              final now = LiveClock.now();
               setState(() {
                 _shownMonth = DateTime(now.year, now.month);
                 _selected = DateTime(now.year, now.month, now.day);
@@ -247,10 +247,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _todayHero(CalendarTheme theme, MyanmarDay today, bool my) {
-    final nextFull = CalendarService.nextFullMoon(DateTime.now());
+    final nextFull = CalendarService.nextFullMoon(LiveClock.now());
     final fullIn = nextFull == null
         ? null
-        : nextFull.difference(DateTime.now()).inDays;
+        : nextFull.difference(LiveClock.now()).inDays;
     // Hero fill differs by theme (frosted gold for glass, solid primary
     // otherwise) — hero text must be readable on BOTH. Hardcoded dark
     // text was unreadable on 7/14 themes (dark primaries: Royal 1.47,
@@ -282,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         Text(
-          '${DateTime.now().day} ${_monthName(DateTime.now().month, my)} ${DateTime.now().year}',
+          '${LiveClock.now().day} ${_monthName(LiveClock.now().month, my)} ${LiveClock.now().year}',
           style: TextStyle(
             color: heroText,
             fontWeight: FontWeight.w600,

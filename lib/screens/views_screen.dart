@@ -9,6 +9,7 @@ import '../services/notes_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/live_clock.dart';
 import 'day_detail_screen.dart';
 import 'good_days_screen.dart';
 import 'holidays_screen.dart';
@@ -28,7 +29,7 @@ class ViewsScreen extends StatelessWidget {
     final publicCount = allHolidays
         .where((h) => h.type == HolidayType.public && !h.isVariableDate)
         .length;
-    final goodCount = goodDaysInRange(DateTime.now(), 30).length;
+    final goodCount = goodDaysInRange(LiveClock.now(), 30).length;
     return Scaffold(
       appBar: AppBar(title: Text(my ? 'ရှုထောင့်များ' : 'Views')),
       body: ListView(
@@ -79,7 +80,7 @@ class ViewsScreen extends StatelessWidget {
   Future<void> _pickDay(BuildContext context) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: LiveClock.now(),
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
     );
@@ -144,7 +145,7 @@ class WeekViewScreen extends StatelessWidget {
     final settings = context.watch<AppSettings>();
     final theme = themeById(settings.themeId);
     final my = settings.isMyanmar;
-    final now = DateTime.now();
+    final now = LiveClock.now();
     final startOffset = (now.weekday - settings.weekStart + 7) % 7;
     final monday = DateTime(now.year, now.month, now.day - startOffset);
     const weekdayMy = ['တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ', 'တနင်္ဂနွေ'];
@@ -212,7 +213,7 @@ class MyanmarMonthViewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
     final my = settings.isMyanmar;
-    final now = DateTime.now();
+    final now = LiveClock.now();
     final today = CalendarService.dayFor(now);
     // Find the western date of Myanmar day 1 of this month.
     var start = DateTime(now.year, now.month, now.day);
@@ -272,9 +273,9 @@ class MyanmarMonthViewScreen extends StatelessWidget {
           itemCount: days.length,
           itemBuilder: (_, i) {
             final d = days[i];
-            final isToday = d.western.year == DateTime.now().year &&
-                d.western.month == DateTime.now().month &&
-                d.western.day == DateTime.now().day;
+            final isToday = d.western.year == LiveClock.now().year &&
+                d.western.month == LiveClock.now().month &&
+                d.western.day == LiveClock.now().day;
             return InkWell(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -364,7 +365,7 @@ class _AgendaViewScreenState extends State<AgendaViewScreen> {
   }
 
   Future<void> _load() async {
-    final now = DateTime.now();
+    final now = LiveClock.now();
     final events = await _eventService.upcoming(now, 30);
     final noteDays = await _notesService.datesWithNotes();
     final rows = <_AgendaRow>[];

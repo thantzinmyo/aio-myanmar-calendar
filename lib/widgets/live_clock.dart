@@ -34,6 +34,16 @@ class LiveClock extends StatefulWidget {
   /// Test-only; leave null in production.
   static DateTime? debugFrozenTime;
 
+  /// When non-null, [now] returns this instant instead of the real clock.
+  /// Test-only; leave null in production. Set it alongside
+  /// [debugFrozenTime] so golden screenshots are fully deterministic:
+  /// the screens read "today" through [now], while the ticking clock
+  /// only freezes through [debugFrozenTime].
+  static DateTime? debugFrozenNow;
+
+  /// "Today" for the screens: frozen in tests, real otherwise.
+  static DateTime now() => debugFrozenNow ?? DateTime.now();
+
   const LiveClock({super.key, this.style, this.label});
 
   @override
