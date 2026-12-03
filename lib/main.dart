@@ -21,18 +21,122 @@ import 'screens/views_screen.dart';
 import 'services/calendar_service.dart';
 import 'services/settings_service.dart';
 import 'services/widget_backend.dart';
+import 'services/widget_refresh.dart';
 import 'services/widget_service.dart';
 import 'themes/app_themes.dart';
 
 /// Global navigator key so home-widget taps can open a page.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
-/// A widget tap carries a URI like `aio-calendar:///views`; open its page.
-void _handleWidgetUri(Uri? uri) {
-  if (uri == null) return;
+/// Routes a home-widget tap can open. Anything else is ignored — a
+/// malformed or foreign URI must never push an unknown route.
+const Set<String> kWidgetRoutes = {
+  '/today',
+  '/moon',
+  '/views',
+  '/holidays',
+  '/good-days',
+};
+
+/// Maps a widget-tap URI to the app route it should open, or null when
+/// the URI carries no known page. Pure — unit-tested in
+/// widget_service_test.dart. Both URI shapes work:
+/// `aio-calendar:///today` (path) and `aio-calendar://today` (host).
+/// Only the app's own `aio-calendar` scheme is accepted — a foreign
+/// scheme that happens to carry a matching path must never navigate.
+String? widgetTapRoute(Uri? uri) {
+  if (uri == null) return null;
+  if (uri.scheme != 'aio-calendar') return null;
   final route = uri.path.isNotEmpty ? uri.path : '/${uri.host}';
-  if (route.isEmpty || route == '/') return;
-  appNavigatorKey.currentState?.pushNamed(route);
+  if (!kWidgetRoutes.contains(route)) return null;
+  return route;
+}
+
+/// Tracks the top route name so a widget tap never stacks a page that
+/// is already open. The initial (home) route is '/'.
+class _TopRouteObserver extends NavigatorObserver {
+  String? topName;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    topName = route.settings.name;
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    topName = previousRoute?.settings.name;
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    topName = previousRoute?.settings.name;
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    topName = newRoute?.settings.name;
+  }
+}
+
+final _TopRouteObserver _topRouteObserver = _TopRouteObserver();
+
+/// Last widget-tap URI + when it was handled. A cold-start tap is
+/// delivered twice (once via initiallyLaunchedFromHomeWidget, once via
+/// the widgetClicked stream); the second delivery is the same URI
+/// within a second and must not navigate twice.
+Uri? _lastWidgetUri;
+DateTime? _lastWidgetUriAt;
+
+/// A widget tap carries a URI like `aio-calendar:///views`; open its page.
+///
+/// Guarded three ways: the same tap delivered twice is handled once;
+/// navigation waits for the first frame (the Navigator may not exist
+/// yet when the launch intent is read at cold start — racing it pushed
+/// a route during the launch transition); and '/today' never pushes a
+/// duplicate MainShell — it pops back to the home stack instead. Any
+/// other target is pushed only when it is not already on top.
+void handleWidgetUri(Uri? uri) {
+  final route = widgetTapRoute(uri);
+  if (route == null) return;
+  final now = DateTime.now();
+  if (_lastWidgetUri == uri &&
+      _lastWidgetUriAt != null &&
+      now.difference(_lastWidgetUriAt!).inSeconds < 2) {
+    return;
+  }
+  _lastWidgetUri = uri;
+  _lastWidgetUriAt = now;
+  // Navigate now when the Navigator already exists (the normal case:
+  // the plugin callbacks arrive after runApp, once the first frame has
+  // built). Only defer to the next frame when the app is still cold-
+  // starting and the Navigator is not ready yet — a post-frame callback
+  // is timing-sensitive (and flaky under test), so it is the fallback,
+  // not the default path.
+  if (appNavigatorKey.currentState != null) {
+    _pushWidgetRoute(route);
+  } else {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _pushWidgetRoute(route),
+    );
+  }
+}
+
+/// Pushes a widget-tap route onto the app Navigator. '/today' is Home
+/// (the root), so it pops back instead of stacking a second MainShell.
+/// A tap for the page already on top is ignored. Never throws.
+void _pushWidgetRoute(String route) {
+  final state = appNavigatorKey.currentState;
+  if (state == null) return;
+  try {
+    if (route == '/today') {
+      // Home is the root: return to it instead of stacking a second shell.
+      state.popUntil((r) => r.isFirst);
+      return;
+    }
+    if (_topRouteObserver.topName == route) return;
+    state.pushNamed(route);
+  } catch (_) {
+    // A failed navigation must never take the app down with it.
+  }
 }
 
 void main() async {
@@ -50,10 +154,11 @@ void main() async {
   // Web has no home widgets — skip the whole block there.
   if (!kIsWeb) {
     unawaited(WidgetService.updateTodayWidget());
+    unawaited(WidgetRefresh.scheduleDaily());
     unawaited(
-      HomeWidget.initiallyLaunchedFromHomeWidget().then(_handleWidgetUri),
+      HomeWidget.initiallyLaunchedFromHomeWidget().then(handleWidgetUri),
     );
-    HomeWidget.widgetClicked.listen(_handleWidgetUri);
+    HomeWidget.widgetClicked.listen(handleWidgetUri);
   }
 }
 
@@ -121,6 +226,7 @@ class AioMyanmarCalendarApp extends StatelessWidget {
       title: 'AIO Myanmar Calendar',
       debugShowCheckedModeBanner: false,
       navigatorKey: appNavigatorKey,
+      navigatorObservers: [_topRouteObserver],
       // Deep links from home widgets (aio-calendar:///views etc.).
       onGenerateRoute: (routeSettings) {
         Widget? page;
