@@ -13,6 +13,7 @@ on:
 jobs:
   build:
     name: Build APK + AAB
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -80,23 +81,35 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
 
-  release:
-    name: Attach to GitHub Release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+  # Fast path: when a release is published, attach the APK + AAB that the
+  # green main-branch build already produced for this exact commit.
+  # No rebuild, no 10-minute empty release. The build job is skipped on
+  # release events (see its `if:` above), so this is the ONLY attach path.
+  # A bare tag push no longer creates a release by itself — publish the
+  # release (web UI) and the assets land in ~1-2 minutes.
+  attach-release:
+    name: Attach APK + AAB to Release
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
-      - name: Download APK artifacts
-        uses: actions/download-artifact@v4
+      - name: Download APK artifacts from the green build
+        uses: dawidd6/action-download-artifact@v6
         with:
+          workflow: build.yml
+          workflow_conclusion: success
+          commit: ${{ github.sha }}
           name: apk-release
           path: dist/apk
 
-      - name: Download AAB artifact
-        uses: actions/download-artifact@v4
+      - name: Download AAB artifact from the green build
+        uses: dawidd6/action-download-artifact@v6
         with:
+          workflow: build.yml
+          workflow_conclusion: success
+          commit: ${{ github.sha }}
           name: aab-release
           path: dist/aab
 
@@ -106,4 +119,3 @@ jobs:
           files: |
             dist/apk/*.apk
             dist/aab/*.aab
-          generate_release_notes: true
