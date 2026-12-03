@@ -1,0 +1,46 @@
+[
+  {
+    "date": "December 2026",
+    "points": [
+      "Update ကို app ထဲမှာပဲ ဒေါင်းပြီး တင်နိုင်ပြီ — browser ဖွင့်စရာ မလိုတော့ဘူး။ ဒေါင်းနေတုန်း progress bar + ရာခိုင်နှုန်း + MB ပြပြီး၊ ဒေါင်းပြီးတာနဲ့ installer ကိုယ်တိုင် ပွင့်လာတယ်။",
+      "Update dialog မှာ release notes အစိမ်းအတိုင်း မပြတော့ဘဲ တကယ့် changelog ကို သန့်သန့်ပြတယ်။",
+      "တူညီတဲ့ version ကို Download ထပ်နှိပ်ရင် ပြန်ဒေါင်းစရာ မလိုဘဲ ဒေါင်းပြီးသား APK ကို ပြန်သုံးတယ်။"
+    ],
+    "version": "1.1.2"
+  },
+  {
+    "date": "December 2026",
+    "points": [
+      "Widgets screen ကနေ widget တင်ရင် တကယ်ရောက်မရောက် စစ်တယ် — system dialog ပိတ်သွားရင် ကိုယ်တိုင် ဘယ်လိုထည့်ရမလဲ လမ်းညွှန်ပေးတယ်။",
+      "တင်ပြီးသား widget တွေ app မဖွင့်လည်း ရက်မှန်တယ် — ရက်ကို သိမ်းပြီး စစ်ဆေးပြီးမှ ပြတယ်၊ သန်းခေါင်ကျော်ရင် နောက်ခံ refresh က အလိုအလျောက် အသစ်လုပ်ပေးတယ်။",
+      "Today widget နာရီက တစ်မိနစ်တစ်ခါ လည်တယ် (အရင်က စက္ကန့်တွေ ရပ်နေခဲ့တယ်)။",
+      "Widget နှိပ်ရင် မှန်တဲ့ page တန်းပွင့်တယ်၊ ထပ်နေတဲ့ screen တွေ မစုတော့ဘူး — Home မှာရှိနေရင် အဲဒီအတိုင်းပဲ နေတယ်။",
+      "About မှာ web version တွေ ပါလာပြီ — info website, PWA web app နဲ့ App Sharing Zone။"
+    ],
+    "version": "1.1.1"
+  },
+  {
+    "date": "2 December 2026",
+    "points": [
+      "Widgets screen အသစ် — Home widget ၄ မျိုး (Today, Moon, Week, Countdown) ကို ကြည့်ပြီး နှိပ်ရုံနဲ့ Home screen မှာ တင်နိုင်သည်",
+      "Theme screen အသစ် — theme ၁၄ မျိုးကို live preview နဲ့ ရွေးနိုင်ပြီး Light / Dark / System ပြောင်းနိုင်သည်",
+      "Home widget များ app theme အရောင် အတိုင်း လိုက်ပြောင်းသည်",
+      "Theme contrast ပြင်ဆင်မှုများ — အချို့ theme တွေမှာ မှုန်နေတဲ့ စာသားများ ဖတ်ရလွယ်သွားသည်"
+    ],
+    "version": "1.1.0"
+  },
+  {
+    "date": "2 December 2026 — ပထမဆုံး release",
+    "points": [
+      "မြန်မာပြက္ခဒိန် + အင်္ဂလိပ်ရက်စွဲ၊ လ၊ ဥပုသ်၊ ပိတ်ရက် (၁၈ ရက်)",
+      "Views: Week, မြန်မာလ, Agenda, Day View, Merit diary, Notes, ရက်ကောင်းများ",
+      "Notification / Alarm — Event, ပိတ်ရက်, ဥပုသ်, လပြည့် သတိပေးချက်",
+      "Home Widgets ၄ မျိုး (Today, Moon, Week, Countdown) — Live Clock HH:MM:SS",
+      "Soft Glass ဒီဇိုင်း (default) — theme ၁၄ မျိုး၊ Font Size ချိန်ညှိနိုင်သည်",
+      "Calendar Studio — Template ၈ မျိုး, PDF / PNG export",
+      "Converter — မြန်မာ ↔ အင်္ဂလိပ် ရက်စွဲကူးပြောင်းခြင်း",
+      "အော့ဖ်လိုင်း၊ အကောင့်မလို၊ ကြော်ငြာမပါ (AIO ကိုယ့်ကြော်ငြာသာ)"
+    ],
+    "version": "1.0.0"
+  }
+]
