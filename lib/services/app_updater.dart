@@ -10,7 +10,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:open_file_plus/open_file_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Thrown when the user cancels a download.
@@ -60,8 +59,6 @@ class AppUpdater {
             installChannel ?? const MethodChannel('aio.calendar/install');
 
   final MethodChannel _installChannel;
-
-  static const String _apkMime = 'application/vnd.android.package-archive';
 
   http.Client? _activeClient;
   bool _cancelRequested = false;
@@ -191,12 +188,27 @@ class AppUpdater {
     }
   }
 
-  /// Opens the Android system installer for [apk]. Returns true when
-  /// the installer was launched; throws [StateError] with a readable
-  /// message when it could not be opened.
+  /// Opens the Android system installer for [apk] through the
+  /// `aio.calendar/install` channel: MainActivity builds a
+  /// FileProvider URI for the file and fires the install intent.
+  /// Returns true when the installer was launched; throws
+  /// [StateError] with a readable message when it could not be
+  /// opened. Off Android the channel is absent, so this throws a
+  /// [StateError] there too (the caller shows the message).
   Future<bool> installApk(File apk) async {
-    final OpenResult result = await OpenFile.open(apk.path, type: _apkMime);
-    if (result.type == ResultType.done) return true;
-    throw StateError('Could not open the installer: ${result.message}');
+    try {
+      final Object? launched = await _installChannel.invokeMethod<bool>(
+        'installApk',
+        <String, Object>{'path': apk.path},
+      );
+      if (launched == true) return true;
+      throw StateError('Could not open the installer.');
+    } on PlatformException catch (e) {
+      throw StateError('Could not open the installer: ${e.message}');
+    } on MissingPluginException {
+      throw StateError(
+        'Could not open the installer: install channel unavailable.',
+      );
+    }
   }
 }
