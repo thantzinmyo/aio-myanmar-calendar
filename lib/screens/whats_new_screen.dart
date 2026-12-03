@@ -24,6 +24,14 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.1.5',
+    date: 'December 2026',
+    headline: 'Updates install directly — no more uninstall first.',
+    points: <String>[
+      'Updates now install directly — the app is signed with its own release key, so future updates no longer need an uninstall first.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.1.4',
     date: 'December 2026',
     headline: 'Automatic update checks on startup.',

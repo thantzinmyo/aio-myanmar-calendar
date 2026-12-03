@@ -617,7 +617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.4+6',
+                applicationVersion: '1.1.5+7',
               ),
             ),
           ]),
@@ -648,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.1.4+6 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.1.5+7 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),

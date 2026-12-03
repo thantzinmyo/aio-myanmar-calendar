@@ -51,7 +51,7 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-          const Center(child: Text('Version 1.1.4+6')),
+          const Center(child: Text('Version 1.1.5+7')),
           const SizedBox(height: 8),
           Center(
             child: Builder(
@@ -205,7 +205,7 @@ class AboutScreen extends StatelessWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.4+6',
+                applicationVersion: '1.1.5+7',
               ),
             ),
           ),
