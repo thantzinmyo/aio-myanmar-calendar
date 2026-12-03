@@ -37,7 +37,6 @@ dependencies:
   # file_picker 13.x uses android_file_picker, which honours
   # android.builtInKotlin=false (see android/gradle.properties) on AGP 9.
   file_picker: ^13.4.1
-  open_file_plus: ^3.4.1+1
 
 dev_dependencies:
   flutter_test:
