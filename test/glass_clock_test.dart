@@ -165,8 +165,11 @@ void main() {
         'android/app/src/main/res/layout/aio_widget_today.xml',
       ).readAsStringSync();
       expect(xml, contains('TextClock'));
-      expect(xml, contains('android:format24Hour="hh:mm:ss a"'));
-      expect(xml, contains('android:format12Hour="hh:mm:ss a"'));
+      // Minute precision only (v1.1.1): a widget TextClock ticks at most
+      // once a minute, so seconds froze at the last render (the phone
+      // showed a stale 18:13:22). hh:mm a still ticks live every minute.
+      expect(xml, contains('android:format24Hour="hh:mm a"'));
+      expect(xml, contains('android:format12Hour="hh:mm a"'));
     });
     for (final name in [
       'aio_widget_moon',
