@@ -59,13 +59,16 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Clock: minute precision only. In an app widget a TextClock ticks
+         once a minute at best, so hh:mm:ss freezes the seconds at the last
+         render (the phone showed 18:13:22 hours later). hh:mm ticks live. -->
     <TextClock
         android:id="@+id/widget_clock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:format24Hour="hh:mm:ss a"
-        android:format12Hour="hh:mm:ss a"
-        android:text="18:13:22"
+        android:format24Hour="hh:mm a"
+        android:format12Hour="hh:mm a"
+        android:text="12:00 PM"
         android:textSize="14sp"
         android:textStyle="bold"
         android:textColor="#8A6D1B"
