@@ -132,74 +132,116 @@ class WidgetService {
     'AioCountdownWidget',
   ];
 
-  static Future<void> updateTodayWidget() async {
+  /// Pure data builder: every date key the native widgets read, computed
+  /// from ONE [DateTime] so a save can never mix two days (the Dec 2/Dec 3
+  /// mix on the phone came from keys saved across a failure boundary).
+  /// No I/O — safe to unit-test, and [updateTodayWidget] saves exactly
+  /// this map, then reads the date keys back to prove the save landed.
+  static Map<String, Object> buildWidgetData(DateTime now) {
+    final day = CalendarService.dayFor(now);
+    final fullMoon = CalendarService.nextFullMoon(now);
+    // Next public holiday (within a year).
+    var nextName = '';
+    var nextIn = -1;
+    var nextDate = '';
+    for (var i = 1; i < 366; i++) {
+      final check = DateTime(now.year, now.month, now.day + i);
+      final found = holidaysOnWestern(
+        check,
+      ).where((h) => h.type == HolidayType.public).toList();
+      if (found.isNotEmpty) {
+        nextName = found.first.nameMy;
+        nextIn = i;
+        nextDate = '${check.day}/${check.month}/${check.year}';
+        break;
+      }
+    }
+    // Week strip: 7 day numbers from Monday, as "12|13|14|...".
+    final monday = now.subtract(Duration(days: (now.weekday - 1) % 7));
+    return {
+      'today_myanmar': day.formattedMyanmar.isNotEmpty
+          ? day.formattedMyanmar
+          : '${day.myanmarYear} ${myanmarMonthNamesMy[day.myanmarMonth - 1]} ${day.myanmarDay} ရက်',
+      'today_western': '${now.day}/${now.month}/${now.year}',
+      'moon_phase': moonPhaseName(day.moonPhase),
+      // Native contract: weekday name + Monday-first index, moon phase.
+      'today_weekday': myanmarWeekdayNames[now.weekday - 1],
+      'week_today_index': (now.weekday - 1) % 7,
+      'moon_phase_index': moonPhaseIndex(day.moonPhase),
+      'full_moon_in_days': fullMoon == null
+          ? -1
+          : fullMoon.difference(now).inDays,
+      'next_holiday': nextName,
+      'next_holiday_in_days': nextIn,
+      'next_holiday_date': nextDate,
+      'week_days': List.generate(
+        7,
+        (i) => '${monday.add(Duration(days: i)).day}',
+      ).join('|'),
+    };
+  }
+
+  /// Saves every entry of [data]. Returns true only when every save
+  /// reported success (the plugin returns the SharedPreferences commit
+  /// result). A single failure marks the whole save bad so the caller
+  /// retries instead of leaving half of yesterday on the widget.
+  static Future<bool> _saveWidgetData(Map<String, Object> data) async {
+    var ok = true;
+    for (final entry in data.entries) {
+      try {
+        final saved = entry.value is int
+            ? await HomeWidget.saveWidgetData<int>(
+                entry.key,
+                entry.value as int,
+              )
+            : await HomeWidget.saveWidgetData<String>(
+                entry.key,
+                entry.value as String,
+              );
+        if (saved != true) ok = false;
+      } catch (_) {
+        ok = false;
+      }
+    }
+    return ok;
+  }
+
+  /// Reads the three date keys back and checks they match [data].
+  /// These three are the mixed-date signal: if the Myanmar date is
+  /// today's but the western date / weekday is yesterday's, the save
+  /// was interrupted and the caller must retry before rendering.
+  static Future<bool> _verifyWidgetData(Map<String, Object> data) async {
+    try {
+      for (final key in ['today_myanmar', 'today_western', 'today_weekday']) {
+        final saved = await HomeWidget.getWidgetData<String>(key);
+        if (saved != data[key]) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Pushes today's data to the home widgets, atomically: build all keys
+  /// from one instant, save them all, read the date keys back, retry the
+  /// whole save once on any mismatch or failure, and only then render the
+  /// widgets — exactly once. [now] is injectable for tests; production
+  /// always passes the current time.
+  static Future<void> updateTodayWidget({DateTime? now}) async {
     // No home widgets on web — do nothing (the HomeWidget calls
     // below would also be no-ops via the web stub, but skip the
     // calendar work too).
     if (kIsWeb) return;
+    final data = buildWidgetData(now ?? DateTime.now());
     try {
-      final today = DateTime.now();
-      final day = CalendarService.dayFor(today);
-      await HomeWidget.saveWidgetData<String>(
-        'today_myanmar',
-        day.formattedMyanmar.isNotEmpty
-            ? day.formattedMyanmar
-            : '${day.myanmarYear} ${myanmarMonthNamesMy[day.myanmarMonth - 1]} ${day.myanmarDay} ရက်',
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'today_western',
-        '${today.day}/${today.month}/${today.year}',
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'moon_phase',
-        moonPhaseName(day.moonPhase),
-      );
-      // Native contract: weekday name + Monday-first index, moon phase.
-      await HomeWidget.saveWidgetData<String>(
-        'today_weekday',
-        myanmarWeekdayNames[today.weekday - 1],
-      );
-      await HomeWidget.saveWidgetData<int>(
-        'week_today_index',
-        (today.weekday - 1) % 7,
-      );
-      await HomeWidget.saveWidgetData<int>(
-        'moon_phase_index',
-        moonPhaseIndex(day.moonPhase),
-      );
-      final fullMoon = CalendarService.nextFullMoon(today);
-      await HomeWidget.saveWidgetData<int>(
-        'full_moon_in_days',
-        fullMoon == null ? -1 : fullMoon.difference(today).inDays,
-      );
-      // Next public holiday (within a year).
-      var nextName = '';
-      var nextIn = -1;
-      var nextDate = '';
-      for (var i = 1; i < 366; i++) {
-        final check = DateTime(today.year, today.month, today.day + i);
-        final found = holidaysOnWestern(
-          check,
-        ).where((h) => h.type == HolidayType.public).toList();
-        if (found.isNotEmpty) {
-          nextName = found.first.nameMy;
-          nextIn = i;
-          nextDate = '${check.day}/${check.month}/${check.year}';
-          break;
-        }
+      final savedOk = await _saveWidgetData(data);
+      if (!savedOk || !await _verifyWidgetData(data)) {
+        // One retry of the whole save, then re-verify (best-effort:
+        // even a still-bad save renders below — the widgets must
+        // never be left showing the previous day's data untouched).
+        await _saveWidgetData(data);
+        await _verifyWidgetData(data);
       }
-      await HomeWidget.saveWidgetData<String>('next_holiday', nextName);
-      await HomeWidget.saveWidgetData<int>('next_holiday_in_days', nextIn);
-      await HomeWidget.saveWidgetData<String>('next_holiday_date', nextDate);
-      // Week strip: 7 day numbers from Monday, as "12|13|14|...".
-      final monday = today.subtract(Duration(days: (today.weekday - 1) % 7));
-      await HomeWidget.saveWidgetData<String>(
-        'week_days',
-        List.generate(
-          7,
-          (i) => '${monday.add(Duration(days: i)).day}',
-        ).join('|'),
-      );
       // Theme colours refresh daily too. refreshWidgets is false here:
       // the loop below updates the widgets exactly once, after all
       // data + colours are saved (syncThemeColours with the default
@@ -210,6 +252,57 @@ class WidgetService {
       }
     } catch (_) {
       // Widget update is best-effort; the app works without it.
+    }
+  }
+
+  /// Counts installed instances of the provider [qualifiedName]
+  /// ('com.aiohub.psm.calendar.AioTodayWidget'). The plugin reports
+  /// the provider's short class name ('.AioTodayWidget'), so all three
+  /// spellings are accepted. Returns -1 when the count cannot be
+  /// determined (channel error) — callers treat that as "unknown",
+  /// never as zero.
+  static Future<int> installedWidgetCount(String qualifiedName) async {
+    try {
+      final installed = await HomeWidget.getInstalledWidgets();
+      final simple = qualifiedName.split('.').last;
+      var count = 0;
+      for (final info in installed) {
+        final cls = info.androidClassName ?? '';
+        if (cls == qualifiedName ||
+            cls == '.$simple' ||
+            cls == simple ||
+            cls.endsWith('.$simple')) {
+          count++;
+        }
+      }
+      return count;
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  /// Polls until an instance of [qualifiedName] appears beyond
+  /// [beforeCount] (the count taken before requesting the pin).
+  /// Returns true as soon as the count grows, false if it never does
+  /// within [timeout]. When [beforeCount] is -1 (unknown), any
+  /// installed instance counts as landed. The pin request itself never
+  /// reports refusal (the plugin passes a null callback), so this is
+  /// the only way to know the widget actually landed.
+  static Future<bool> waitForWidgetInstalled(
+    String qualifiedName,
+    int beforeCount, {
+    Duration timeout = const Duration(seconds: 8),
+    Duration pollInterval = const Duration(milliseconds: 500),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (true) {
+      final count = await installedWidgetCount(qualifiedName);
+      if (count >= 0) {
+        if (beforeCount >= 0 && count > beforeCount) return true;
+        if (beforeCount < 0 && count > 0) return true;
+      }
+      if (DateTime.now().isAfter(deadline)) return false;
+      await Future<void>.delayed(pollInterval);
     }
   }
 
