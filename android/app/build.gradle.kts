@@ -4,6 +4,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing key, when present. android/key.properties is restored
+// in CI from the ANDROID_KEYSTORE_* secrets and never committed; its
+// storeFile is relative to android/app/ (upload-keystore.jks).
+val keystoreProperties = java.util.Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
+}
+val hasReleaseKey =
+    keystorePropertiesFile.exists() && keystoreProperties["keyAlias"] != null
+
 android {
     namespace = "com.aiohub.psm.calendar"
     compileSdk = flutter.compileSdkVersion
@@ -26,10 +37,31 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
+                storePassword = keystoreProperties["storePassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Release signing: the real release key lives in
+            // android/key.properties (restored in CI from the
+            // ANDROID_KEYSTORE_* secrets; never committed). When it is
+            // present the release build is signed with that key, so
+            // updates install over the previous version. Without it — a
+            // dev machine with no keystore — fall back to the debug key
+            // so `flutter run --release` still works.
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
