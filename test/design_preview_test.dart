@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aio_myanmar_calendar/ads/promo_banner.dart';
 import 'package:aio_myanmar_calendar/ads/promo_service.dart';
+import 'package:aio_myanmar_calendar/data/holidays.dart';
+import 'package:aio_myanmar_calendar/models/calendar_event.dart';
+import 'package:aio_myanmar_calendar/models/day_note.dart';
 import 'package:aio_myanmar_calendar/screens/about_screen.dart';
 import 'package:aio_myanmar_calendar/screens/converter_screen.dart';
 import 'package:aio_myanmar_calendar/screens/day_detail_screen.dart';
@@ -17,8 +20,10 @@ import 'package:aio_myanmar_calendar/screens/studio_screen.dart';
 import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/screens/views_screen.dart';
 import 'package:aio_myanmar_calendar/screens/widgets_screen.dart';
+import 'package:aio_myanmar_calendar/services/calendar_service.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
 import 'package:aio_myanmar_calendar/themes/app_themes.dart';
+import 'package:aio_myanmar_calendar/widgets/day_share_card.dart';
 import 'package:aio_myanmar_calendar/widgets/live_clock.dart';
 
 /// Design preview: renders the real screens and captures golden PNGs.
@@ -191,6 +196,46 @@ void main() {
       tester,
       'day_detail',
       DayDetailScreen(date: DateTime(2026, 12, 2)),
+      s,
+    );
+  });
+
+  testWidgets('design: day share card', (tester) async {
+    final s = await _settings();
+    final date = DateTime(2026, 12, 2);
+    await shot(
+      tester,
+      'day_share_card',
+      Center(
+        child: DayShareCard(
+          date: date,
+          day: CalendarService.dayFor(date),
+          holidays: const <Holiday>[
+            Holiday(
+              id: 'sample-new-year',
+              nameMy: 'နှစ်သစ်ကူးနေ့',
+              nameEn: 'New Year Day',
+              type: HolidayType.public,
+              westernMonth: 12,
+              westernDay: 2,
+              descriptionMy: 'နှစ်သစ်ကူးပိတ်ရက်',
+              descriptionEn: 'New Year holiday',
+            ),
+          ],
+          events: <CalendarEvent>[
+            CalendarEvent(
+              id: 'e1',
+              title: 'မိသားစု ထမင်းစားပွဲ',
+              start: DateTime(2026, 12, 2, 18, 30),
+            ),
+          ],
+          note: DayNote(
+            id: 'n1',
+            date: date,
+            text: 'ဒီနေ့ မှတ်စု — မနက်က ဆွမ်းကပ်ခဲ့တယ်။',
+          ),
+        ),
+      ),
       s,
     );
   });

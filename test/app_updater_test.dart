@@ -205,7 +205,7 @@ void main() {
       const ApkDownloadProgress p = ApkDownloadProgress(1024, 0);
       expect(p.fraction, 0.0);
       expect(p.percent, 0);
-      expect(p.sizeLabel, '1.0 KB / …');
+      expect(p.sizeLabel, '1.0 KB / ...');
     });
   });
 
