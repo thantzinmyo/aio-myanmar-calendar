@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/holidays.dart';
 import '../layouts/grid_layouts.dart';
-import '../services/app_updater.dart';
 import '../services/backup_service.dart';
 import '../services/calendar_service.dart';
 import '../services/event_service.dart';
@@ -20,6 +17,7 @@ import '../services/update_service.dart';
 import '../themes/app_themes.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/update_dialog.dart';
 import 'about_screen.dart';
 import 'calendar_config_screen.dart';
 import 'studio_screen.dart';
@@ -619,7 +617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.3+5',
+                applicationVersion: '1.1.4+6',
               ),
             ),
           ]),
@@ -650,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.1.3+5 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.1.4+6 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),
@@ -773,7 +771,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ------------------------------------------------------------------
-  // Update check (unchanged behaviour)
+  // Update check (manual — the automatic startup check lives in
+  // lib/main.dart and shares the dialog in update_dialog.dart)
   // ------------------------------------------------------------------
 
   Future<void> _checkForUpdate(AppSettings settings) async {
@@ -781,251 +780,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (kIsWeb) return;
     final my = settings.isMyanmar;
     setState(() => _checking = true);
-    final info = await checkForUpdate(
-      currentVersion: '1.1.3',
-      currentBuildNumber: 5,
-      updateCheckUrl: settings.updateCheckUrl.isEmpty
-          ? null
-          : settings.updateCheckUrl,
-    );
+    AppUpdateInfo? info;
+    bool checkFailed = false;
+    try {
+      info = await checkForUpdate(
+        currentVersion: kAppVersion,
+        currentBuildNumber: kAppBuildNumber,
+        updateCheckUrl: settings.updateCheckUrl.isEmpty
+            ? null
+            : settings.updateCheckUrl,
+      );
+    } catch (_) {
+      // The check itself failed (offline / bad response): null here
+      // means "could not check", not "no update" — the status line
+      // says so instead of lumping the two together.
+      checkFailed = true;
+    }
     if (!mounted) return;
     setState(() {
       _checking = false;
-      _updateStatus = info == null
-          ? (my
-                ? 'Update မတွေ့ပါ / စစ်ဆေး၍ မရပါ'
-                : 'No update found / check failed')
-          : (my
-                ? 'Update အသစ်: ${info.latestVersion}'
-                : 'Update available: ${info.latestVersion}');
+      _updateStatus = updateCheckStatusText(
+        failed: checkFailed,
+        info: info,
+        isMyanmar: my,
+      );
     });
     if (info != null && mounted) {
-      // Clean changelog: the app's own local entry for this version
-      // wins; otherwise the GitHub body is shown cleaned up (never
-      // raw markdown — the v1.1.1 notes repeated the changelog link
-      // three times).
-      final UpdateChangelog changelog = changelogForVersion(
-        info.latestVersion,
-        info.releaseNotes,
-      );
-      final go = await showDialog<bool>(
+      final bool? go = await showUpdateAvailableDialog(
         context: context,
-        builder: (_) => GlassAlertDialog(
-          title: Text(
-            my
-                ? 'Update အသစ် ${info.latestVersion}'
-                : 'Update ${info.latestVersion} available',
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (changelog.headline.isNotEmpty) ...[
-                  Text(
-                    changelog.headline,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                for (final String point in changelog.points) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('•  '),
-                      Expanded(child: Text(point)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                ],
-                if (changelog.points.isEmpty)
-                  Text(
-                    info.releaseUrl.isEmpty
-                        ? (my ? 'အသေးစိတ် မပါပါ' : 'No details available')
-                        : info.releaseUrl,
-                  ),
-                if (changelog.fullChangelogUrl != null) ...[
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => launchUrl(
-                      Uri.parse(changelog.fullChangelogUrl!),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: Text(
-                      my ? 'Full Changelog ကြည့်ရန်' : 'View full changelog',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(my ? 'နောက်မှ' : 'Later'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(my ? 'Download' : 'Download'),
-            ),
-          ],
-        ),
+        info: info,
+        isMyanmar: my,
       );
       if (go == true && mounted) {
-        await _downloadAndInstall(info, settings);
-      }
-    }
-  }
-
-  /// Downloads the update inside the app and installs it.
-  ///
-  /// A cached APK for the same version (with a matching size) is
-  /// reused instead of downloading again. While downloading, a
-  /// progress dialog shows percent + MB with a Cancel button; the
-  /// system installer opens by itself when the download finishes.
-  Future<void> _downloadAndInstall(
-    AppUpdateInfo info,
-    AppSettings settings,
-  ) async {
-    final my = settings.isMyanmar;
-    final updater = AppUpdater();
-
-    // No APK asset (e.g. a custom update endpoint): fall back to the
-    // release page in the browser, as before.
-    if (info.apkUrl.isEmpty) {
-      if (info.releaseUrl.isNotEmpty) {
-        await launchUrl(
-          Uri.parse(info.releaseUrl),
-          mode: LaunchMode.externalApplication,
-        );
-      }
-      return;
-    }
-
-    final File? cached = await updater.cachedApk(
-      version: info.latestVersion,
-      expectedSize: info.apkSize,
-    );
-    if (!mounted) return;
-    if (cached != null) {
-      await _installWithPermissionCheck(updater, cached, my);
-      return;
-    }
-
-    final _DownloadOutcome? outcome =
-        await showDialog<_DownloadOutcome>(
+        await downloadAndInstallUpdate(
           context: context,
-          barrierDismissible: false,
-          builder: (_) => _UpdateDownloadDialog(
-            updater: updater,
-            info: info,
-            isMyanmar: my,
-          ),
-        );
-    if (!mounted || outcome == null) return;
-    if (outcome.cancelled) {
-      _snack(my ? 'Download ရပ်လိုက်ပါပြီ' : 'Download cancelled');
-      return;
-    }
-    if (outcome.file == null) {
-      _snack(
-        my
-            ? 'Download မရပါ${outcome.error == null ? '' : ': ${outcome.error}'}'
-            : 'Download failed${outcome.error == null ? '' : ': ${outcome.error}'}',
-      );
-      return;
-    }
-    await _installWithPermissionCheck(updater, outcome.file!, my);
-  }
-
-  /// Installs [apk], asking for the Android "install unknown apps"
-  /// permission first when it is not granted yet.
-  Future<void> _installWithPermissionCheck(
-    AppUpdater updater,
-    File apk,
-    bool my,
-  ) async {
-    if (await updater.canInstallUnknownSources()) {
-      await _openInstaller(updater, apk, my);
-      return;
-    }
-    if (!mounted) return;
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (_) => GlassAlertDialog(
-        title: Text(
-          my ? 'Install ခွင့်ပြုပေးပါ' : 'Allow installing the update',
-        ),
-        content: Text(
-          my
-              ? 'Update ကို app ထဲကနေ Install လုပ်ဖို့ ဒီ app ကို "မသိတဲ့ app တွေ Install ခွင့်" ပေးရပါမယ်။ တစ်ခါပဲ လိုတာပါ — Settings ဖွင့်ပေးမယ်၊ အဲဒီမှာ ဒီ app အတွက် ခွင့်ပြုပေးလိုက်ပါ။'
-              : 'To install the update from inside the app, allow this app to "install unknown apps". This is a one-time permission — Settings will open; enable it for this app there.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(my ? 'နောက်မှ' : 'Later'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(my ? 'Settings ဖွင့်မယ်' : 'Open Settings'),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !mounted) return;
-    await updater.openUnknownSourcesSettings();
-    // The user comes back from system Settings; retry the install
-    // automatically when the app is in the foreground again.
-    final bool resumed = await _waitForResume();
-    if (!resumed || !mounted) return;
-    if (await updater.canInstallUnknownSources()) {
-      await _openInstaller(updater, apk, my);
-    } else if (mounted) {
-      _snack(
-        my
-            ? 'Install ခွင့် မရသေးပါ — Settings ထဲမှာ ဒီ app အတွက် ခွင့်ပေးမှ Install လုပ်လို့ရမယ်'
-            : 'Install permission is not granted yet — enable it in Settings first',
-      );
-    }
-  }
-
-  /// Opens the system installer for [apk] and reports failures.
-  Future<void> _openInstaller(AppUpdater updater, File apk, bool my) async {
-    try {
-      await updater.installApk(apk);
-    } on StateError catch (e) {
-      if (mounted) {
-        _snack(
-          my
-              ? 'Installer ဖွင့်၍ မရပါ: ${e.message}'
-              : 'Could not open the installer: ${e.message}',
+          info: info,
+          settings: settings,
         );
       }
     }
-  }
-
-  /// Waits until the app comes back to the foreground (e.g. after the
-  /// user returns from system Settings). False after 5 minutes.
-  Future<bool> _waitForResume() {
-    final Completer<bool> completer = Completer<bool>();
-    late final _ResumeObserver observer;
-    observer = _ResumeObserver(() {
-      WidgetsBinding.instance.removeObserver(observer);
-      if (!completer.isCompleted) completer.complete(true);
-    });
-    WidgetsBinding.instance.addObserver(observer);
-    Future<void>.delayed(const Duration(minutes: 5), () {
-      if (!completer.isCompleted) {
-        WidgetsBinding.instance.removeObserver(observer);
-        completer.complete(false);
-      }
-    });
-    return completer.future;
   }
 
   String _timeLabel(int hour, int minute) =>
@@ -1104,110 +897,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
   );
 }
 
-/// What the in-app download dialog finished with.
-class _DownloadOutcome {
-  const _DownloadOutcome({this.file, this.error, this.cancelled = false});
-
-  /// The downloaded APK (null unless the download finished).
-  final File? file;
-
-  /// The failure, when the download failed (null on cancel/success).
-  final Object? error;
-
-  /// True when the user cancelled the download.
-  final bool cancelled;
-}
-
-/// Progress dialog for an in-app update download.
-///
-/// The download starts after the first frame and the dialog closes
-/// itself with a [_DownloadOutcome] when it finishes, fails, or is
-/// cancelled — so the caller never has to pop the dialog from the
-/// outside (which can pop the wrong route when the download finishes
-/// before the dialog appears). Non-dismissible while downloading;
-/// Cancel aborts the download and deletes the partial file.
-class _UpdateDownloadDialog extends StatefulWidget {
-  const _UpdateDownloadDialog({
-    required this.updater,
-    required this.info,
-    required this.isMyanmar,
-  });
-
-  final AppUpdater updater;
-  final AppUpdateInfo info;
-  final bool isMyanmar;
-
-  @override
-  State<_UpdateDownloadDialog> createState() => _UpdateDownloadDialogState();
-}
-
-class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
-  ApkDownloadProgress _progress = const ApkDownloadProgress(0, 0);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-  }
-
-  Future<void> _start() async {
-    try {
-      final File file = await widget.updater.downloadApk(
-        url: widget.info.apkUrl,
-        version: widget.info.latestVersion,
-        onProgress: (ApkDownloadProgress p) {
-          if (mounted) setState(() => _progress = p);
-        },
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(_DownloadOutcome(file: file));
-    } on ApkDownloadCancelled {
-      if (!mounted) return;
-      Navigator.of(context).pop(const _DownloadOutcome(cancelled: true));
-    } catch (e) {
-      if (!mounted) return;
-      Navigator.of(context).pop(_DownloadOutcome(error: e));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool my = widget.isMyanmar;
-    final ApkDownloadProgress p = _progress;
-    return PopScope(
-      canPop: false,
-      child: GlassAlertDialog(
-        title: Text(my ? 'Download လုပ်နေပါတယ်' : 'Downloading update'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LinearProgressIndicator(
-              value: p.totalBytes > 0 ? p.fraction : null,
-            ),
-            const SizedBox(height: 12),
-            Text('${p.percent}% • ${p.sizeLabel}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: widget.updater.cancelDownload,
-            child: Text(my ? 'ရပ်မယ်' : 'Cancel'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Calls [onResume] once when the app returns to the foreground.
-class _ResumeObserver extends WidgetsBindingObserver {
-  _ResumeObserver(this.onResume);
-
-  final VoidCallback onResume;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) onResume();
-  }
-}

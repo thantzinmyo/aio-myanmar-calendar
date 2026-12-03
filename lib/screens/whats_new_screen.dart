@@ -24,6 +24,14 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.1.4',
+    date: 'December 2026',
+    headline: 'Automatic update checks on startup.',
+    points: <String>[
+      'The app now checks for updates by itself when it starts and shows the update dialog when a newer version is available — no need to open Settings to check.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.1.3',
     date: 'December 2026',
     headline: 'Search your diary and share a day as an image.',
