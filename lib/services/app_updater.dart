@@ -63,7 +63,7 @@ class AppUpdater {
   http.Client? _activeClient;
   bool _cancelRequested = false;
 
-  /// Cache file for [version], e.g. `.../aio-update/app-1.1.3.apk`.
+  /// Cache file for [version], e.g. `.../aio-update/app-1.1.4.apk`.
   Future<File> apkFileForVersion(String version) async {
     final Directory dir = await _updateDir();
     return File('${dir.path}/app-$version.apk');

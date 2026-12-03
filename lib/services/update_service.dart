@@ -1,11 +1,17 @@
 // In-app update check: compares the running version against a JSON
 // endpoint (or the GitHub Releases API as a fallback).
-// All network errors return null — this service never throws.
+//
+// [checkForUpdate] returns null only when the check succeeded and
+// there is no newer version; it THROWS when the check itself fails
+// (network / HTTP / parse error), so callers can tell "no update"
+// apart from "could not check". The automatic startup check catches
+// and stays silent; the manual Settings check reports the failure.
 
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// No remote check URL is configured yet: the update-check endpoint
 /// (or release feed) URL is set after the repository is created.
@@ -15,6 +21,68 @@ const String kDefaultUpdateCheckUrl = '';
 /// GitHub repository used by the GitHub Releases fallback, in
 /// "owner/repo" form.
 const String kFallbackRepo = 'thantzinmyo/aio-myanmar-calendar';
+
+/// The version this build reports when checking for updates.
+/// Bump together with pubspec.yaml on every release.
+const String kAppVersion = '1.1.4';
+
+/// The build number this build reports when checking for updates.
+/// Bump together with pubspec.yaml on every release.
+const int kAppBuildNumber = 6;
+
+/// SharedPreferences key holding the version whose auto-shown update
+/// dialog the user dismissed without downloading. The automatic
+/// check does not show the dialog again for this version (a newer
+/// version still shows); the manual Settings check ignores it.
+const String kAutoUpdateDismissedVersionKey =
+    'auto_update_dismissed_version';
+
+/// Whether the automatic (startup) update check may show the update
+/// dialog for [latestVersion].
+///
+/// True when nothing was dismissed yet, or when [latestVersion] is
+/// newer than the dismissed version — so a dismissed version is
+/// never shown again, but any newer version is. Pure, unit-tested.
+bool shouldShowAutoUpdate(String? dismissedVersion, String latestVersion) {
+  final String dismissed = (dismissedVersion ?? '').trim();
+  if (dismissed.isEmpty) return true;
+  return compareVersions(dismissed, latestVersion) < 0;
+}
+
+/// The version recorded as dismissed by
+/// [recordDismissedAutoUpdateVersion], or null when none was recorded.
+String? readDismissedAutoUpdateVersion(SharedPreferences prefs) {
+  return prefs.getString(kAutoUpdateDismissedVersionKey);
+}
+
+/// Records [version] as dismissed (see [shouldShowAutoUpdate]).
+Future<void> recordDismissedAutoUpdateVersion(
+  SharedPreferences prefs,
+  String version,
+) async {
+  await prefs.setString(kAutoUpdateDismissedVersionKey, version);
+}
+
+/// Status line for the manual Settings update check. Pure.
+///
+/// [failed] is true when the check itself could not complete
+/// (network / HTTP / parse error); [info] is the update when one
+/// was found, null when the check succeeded and there is none.
+String updateCheckStatusText({
+  required bool failed,
+  required AppUpdateInfo? info,
+  required bool isMyanmar,
+}) {
+  if (failed) return isMyanmar ? 'စစ်ဆေး၍ မရပါ' : 'Check failed';
+  if (info == null) {
+    return isMyanmar
+        ? 'နောက်ဆုံး version ဖြစ်ပါတယ်'
+        : "You're on the latest version";
+  }
+  return isMyanmar
+      ? 'Update အသစ်: ${info.latestVersion}'
+      : 'Update available: ${info.latestVersion}';
+}
 
 /// Information about an available app update.
 class AppUpdateInfo {
@@ -204,9 +272,13 @@ String _stripVersionPrefix(String tag) {
 }
 
 /// Fetch update information and return it only when an update is
-/// actually available (or forced). Returns null when there is no
-/// update, no URL is configured, the response cannot be parsed, or
-/// any network error occurs — never throws.
+/// actually available (or forced).
+///
+/// Returns null when the check succeeded and there is no update.
+/// THROWS when the check itself fails (network error, non-2xx HTTP
+/// status, unparsable response) — callers that must stay silent
+/// (the automatic startup check) catch and ignore it; the manual
+/// Settings check reports it as "check failed".
 ///
 /// When [updateCheckUrl] is given (or [kDefaultUpdateCheckUrl] is
 /// non-empty) that JSON endpoint is used. It is expected to return
@@ -224,21 +296,17 @@ Future<AppUpdateInfo?> checkForUpdate({
   // on web too — see settings_screen.dart).
   if (kIsWeb) return null;
   final String url = (updateCheckUrl ?? kDefaultUpdateCheckUrl).trim();
-  try {
-    if (url.isNotEmpty) {
-      return await _checkCustomUrl(
-        url,
-        currentVersion: currentVersion,
-        currentBuildNumber: currentBuildNumber,
-      );
-    }
-    return await _checkGitHubReleases(
+  if (url.isNotEmpty) {
+    return await _checkCustomUrl(
+      url,
       currentVersion: currentVersion,
       currentBuildNumber: currentBuildNumber,
     );
-  } catch (_) {
-    return null;
   }
+  return await _checkGitHubReleases(
+    currentVersion: currentVersion,
+    currentBuildNumber: currentBuildNumber,
+  );
 }
 
 Future<AppUpdateInfo?> _checkCustomUrl(
@@ -253,14 +321,20 @@ Future<AppUpdateInfo?> _checkCustomUrl(
       )
       .timeout(const Duration(seconds: 10));
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    return null;
+    throw StateError(
+      'Update check failed (HTTP ${response.statusCode})',
+    );
   }
   final Object? decoded = jsonDecode(response.body);
-  if (decoded is! Map<String, dynamic>) return null;
+  if (decoded is! Map<String, dynamic>) {
+    throw const FormatException('Update check response is not a JSON object');
+  }
 
   final String latestVersion =
       '${decoded['latest_version'] ?? decoded['latestVersion'] ?? ''}';
-  if (latestVersion.isEmpty) return null;
+  if (latestVersion.isEmpty) {
+    throw const FormatException('Update check response has no version');
+  }
 
   final int latestBuild = _parseBuildNumber(
     decoded['latest_build_number'] ?? decoded['latestBuildNumber'],
@@ -312,13 +386,19 @@ Future<AppUpdateInfo?> _checkGitHubReleases({
       )
       .timeout(const Duration(seconds: 10));
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    return null;
+    throw StateError(
+      'Update check failed (HTTP ${response.statusCode})',
+    );
   }
   final Object? decoded = jsonDecode(response.body);
-  if (decoded is! Map<String, dynamic>) return null;
+  if (decoded is! Map<String, dynamic>) {
+    throw const FormatException('Update check response is not a JSON object');
+  }
 
   final String tag = '${decoded['tag_name'] ?? ''}';
-  if (tag.isEmpty) return null;
+  if (tag.isEmpty) {
+    throw const FormatException('Release has no tag');
+  }
   final String latestVersion = _stripVersionPrefix(tag);
   final int latestBuild = _parseBuildNumber(tag);
 
