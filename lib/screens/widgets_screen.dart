@@ -142,6 +142,14 @@ class WidgetsScreen extends StatelessWidget {
   /// widget renders at once, then asks the system to pin. Every
   /// failure lands on the manual-add message — never a crash, never
   /// a silent nothing.
+  ///
+  /// The pin request itself never reports refusal: home_widget passes
+  /// a null callback to requestPinAppWidget, so the call always looks
+  /// successful — even when the user dismisses the system dialog or
+  /// the launcher refuses. The only proof is the home screen itself,
+  /// so the installed-widget count is compared before and after, with
+  /// a short wait for the user to confirm the dialog. If no new
+  /// instance lands, the manual-add message is shown.
   static Future<void> _pin(BuildContext context, _WidgetKind kind) async {
     final settings = context.read<AppSettings>();
     final my = settings.isMyanmar;
@@ -178,11 +186,26 @@ class WidgetsScreen extends StatelessWidget {
       );
       return;
     }
+    final before = await WidgetService.installedWidgetCount(
+      kind.qualifiedName,
+    );
     try {
       await HomeWidget.requestPinWidget(
         qualifiedAndroidName: kind.qualifiedName,
       );
     } catch (_) {
+      tell(
+        my
+            ? 'Widget တင်၍ မရပါ။ Home screen ကို ကြာကြာဖိပြီး Widgets → AIO Myanmar Calendar ကို ရွေးပါ။'
+            : 'Could not pin the widget. Long-press the home screen → Widgets → AIO Myanmar Calendar.',
+      );
+      return;
+    }
+    final landed = await WidgetService.waitForWidgetInstalled(
+      kind.qualifiedName,
+      before,
+    );
+    if (!landed) {
       tell(
         my
             ? 'Widget တင်၍ မရပါ။ Home screen ကို ကြာကြာဖိပြီး Widgets → AIO Myanmar Calendar ကို ရွေးပါ။'

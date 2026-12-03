@@ -23,6 +23,18 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.1.1',
+    date: 'December 2026',
+    headline: 'Widget fixes: reliable pinning, fresh dates, and web links.',
+    points: <String>[
+      'Pinning a widget from the Widgets screen now checks it actually landed — if the system dialog is dismissed, the app tells you how to add it by hand instead of failing silently.',
+      'Placed widgets now stay correct even if the app is not opened: the date is saved and verified before rendering, and a daily background refresh keeps it fresh after midnight.',
+      'The Today widget clock now ticks every minute (seconds froze at the last update before).',
+      'Tapping a widget opens the right page without stacking duplicate screens, and a tap while already on Home just stays there.',
+      'About now lists the web version: info website, the PWA web app, and the App Sharing Zone.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.1.0',
     date: 'December 2026',
     headline: 'Widgets screen, Theme screen, and contrast fixes.',

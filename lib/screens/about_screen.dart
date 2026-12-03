@@ -14,6 +14,9 @@ class AboutScreen extends StatelessWidget {
   static const String kChannel = 'https://t.me/aiohubpsmshop';
   static const String kAdmin = 'https://t.me/DoubleT2245';
   static const String kGroup = 'https://t.me/aiohubsupport';
+  static const String kInfoWeb = 'https://calendar.aiohubpsm.app';
+  static const String kWebApp = 'https://app.calendar.aiohubpsm.app';
+  static const String kSharingZone = 'https://aiohubpsm.app';
 
   Future<void> _open(String url) async {
     final uri = Uri.parse(url);
@@ -48,7 +51,7 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-          const Center(child: Text('Version 1.1.0+2')),
+          const Center(child: Text('Version 1.1.1+3')),
           const SizedBox(height: 8),
           Center(
             child: Builder(
@@ -134,6 +137,37 @@ class AboutScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             padding: EdgeInsets.zero,
             child: ListTile(
+              leading: const Icon(Icons.language),
+              title: const Text('Info Website'),
+              subtitle: const Text('calendar.aiohubpsm.app'),
+              onTap: () => _open(kInfoWeb),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.web),
+              title: const Text('Web Version (PWA)'),
+              subtitle: const Text('app.calendar.aiohubpsm.app'),
+              onTap: () => _open(kWebApp),
+            ),
+          ),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.apps),
+              title: const Text('App Sharing Zone'),
+              subtitle: const Text('aiohubpsm.app'),
+              onTap: () => _open(kSharingZone),
+            ),
+          ),
+          const Divider(),
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.zero,
+            child: ListTile(
               leading: const Icon(Icons.new_releases),
               title: const Text("What's New"),
               subtitle: const Text('What each version brought'),
@@ -171,7 +205,7 @@ class AboutScreen extends StatelessWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.0+2',
+                applicationVersion: '1.1.1+3',
               ),
             ),
           ),
