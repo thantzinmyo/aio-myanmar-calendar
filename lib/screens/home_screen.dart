@@ -17,6 +17,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/live_clock.dart';
 import '../widgets/month_grid.dart';
 import 'day_detail_screen.dart';
+import 'search_screen.dart';
 import 'views_screen.dart';
 
 /// Home calendar: month grid with Myanmar + Western dates together.
@@ -180,6 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
             _installButton(theme, my),
           ],
+          const SizedBox(height: 12),
+          _searchBar(theme, my),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -377,6 +380,48 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Tappable search entry: a full-width bar, not a 4th AppBar action.
+  // The AppBar title ('AIO မြန်မာ ပြက္ခဒိန်') only just fits beside
+  // its 3 existing actions; a 4th icon truncates it, and the ellipsis
+  // ('…') has no glyph in Padauk so it renders as a tofu box.
+  Widget _searchBar(CalendarTheme theme, bool my) {
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      borderRadius: 16,
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const SearchScreen(),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
+          children: [
+            Icon(Icons.search, color: theme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                my
+                    ? 'Event, မှတ်စု, ကုသိုလ် ရှာပါ...'
+                    : 'Search events, notes, merit...',
+                style: TextStyle(
+                  color: theme.onSurface.withValues(alpha: 0.6),
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: theme.onSurface.withValues(alpha: 0.5),
             ),
           ],
         ),

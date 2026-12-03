@@ -24,6 +24,15 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.1.3',
+    date: 'December 2026',
+    headline: 'Search your diary and share a day as an image.',
+    points: <String>[
+      'Search from Home: find text across your events, day notes and merit diary, then tap a result to open that day.',
+      'Share a day from Day Detail: a gold share card with the Myanmar date, English date, moon phase, yatyaza, pyathada, nakhat, holidays, events and notes — shared as a PNG through the system share sheet.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.1.2',
     date: 'December 2026',
     headline: 'In-app updates: download and install inside the app.',

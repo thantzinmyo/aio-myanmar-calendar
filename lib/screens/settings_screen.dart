@@ -619,7 +619,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.2+4',
+                applicationVersion: '1.1.3+5',
               ),
             ),
           ]),
@@ -650,7 +650,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.1.2+4 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.1.3+5 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),
@@ -782,8 +782,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final my = settings.isMyanmar;
     setState(() => _checking = true);
     final info = await checkForUpdate(
-      currentVersion: '1.1.2',
-      currentBuildNumber: 4,
+      currentVersion: '1.1.3',
+      currentBuildNumber: 5,
       updateCheckUrl: settings.updateCheckUrl.isEmpty
           ? null
           : settings.updateCheckUrl,

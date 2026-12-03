@@ -1,33 +1,191 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import '../data/holidays.dart';
+import '../models/calendar_event.dart';
+import '../models/day_note.dart';
 import '../services/calendar_service.dart';
 import '../services/event_service.dart';
+import '../services/notes_service.dart';
+import '../services/platform_file.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../widgets/day_share_card.dart';
 import '../widgets/glass_card.dart';
 
 /// Day details + astrology, in Burmese wording as people say it.
-class DayDetailScreen extends StatelessWidget {
+/// The share action renders the day as a card and shares it as a PNG.
+class DayDetailScreen extends StatefulWidget {
   final DateTime date;
 
   const DayDetailScreen({super.key, required this.date});
+
+  @override
+  State<DayDetailScreen> createState() => _DayDetailScreenState();
+}
+
+class _DayDetailScreenState extends State<DayDetailScreen> {
+  final GlobalKey _shareKey = GlobalKey();
+  List<CalendarEvent> _events = <CalendarEvent>[];
+  DayNote? _note;
+  bool _loading = true;
+  bool _sharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDayData();
+  }
+
+  Future<void> _loadDayData() async {
+    final List<CalendarEvent> events =
+        await const EventService().eventsOn(widget.date);
+    final DayNote? note =
+        await const NotesService().noteFor(widget.date);
+    if (!mounted) return;
+    setState(() {
+      _events = events;
+      _note = note;
+      _loading = false;
+    });
+  }
+
+  /// Share preview: shows the card first, then captures it as a PNG
+  /// and opens the system share sheet (on web the PNG downloads).
+  Future<void> _showSharePreview(
+    BuildContext context,
+    MyanmarDay day,
+    List<Holiday> holidays,
+    bool my,
+  ) async {
+    final double cardWidth =
+        (MediaQuery.of(context).size.width - 48).clamp(280.0, 360.0);
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RepaintBoundary(
+                  key: _shareKey,
+                  child: DayShareCard(
+                    date: widget.date,
+                    day: day,
+                    holidays: holidays,
+                    events: _events,
+                    note: _note,
+                    width: cardWidth,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _sharing
+                          ? null
+                          : () => Navigator.of(dialogContext).pop(),
+                      child: Text(my ? 'ပိတ်မယ်' : 'Close'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: _sharing
+                          ? null
+                          : () => _shareCard(dialogContext, my),
+                      icon: _sharing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.share),
+                      label: Text(my ? 'မျှဝေမယ်' : 'Share'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _shareCard(BuildContext dialogContext, bool my) async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      final RenderObject? obj =
+          _shareKey.currentContext?.findRenderObject();
+      final RenderRepaintBoundary? boundary =
+          obj is RenderRepaintBoundary ? obj : null;
+      if (boundary == null) throw StateError('share card not rendered');
+      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      final ByteData? bytes =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) throw StateError('share card render failed');
+      final String name =
+          'aio-day-${widget.date.year}${widget.date.month.toString().padLeft(2, '0')}${widget.date.day.toString().padLeft(2, '0')}.png';
+      final String path = await saveBytesToTempFile(
+        bytes.buffer.asUint8List(),
+        name,
+        mimeType: 'image/png',
+      );
+      await shareFile(path, text: 'AIO Myanmar Calendar');
+      if (!mounted) return;
+      Navigator.of(dialogContext).pop();
+      if (kIsWeb) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(my ? 'ပုံ ဒေါင်းလိုက်ပါပြီ' : 'Image downloaded'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            my ? 'မျှဝေ၍ မရပါ — ထပ်စမ်းကြည့်ပါ' : 'Could not share — try again',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
     final theme = themeById(settings.themeId);
     final my = settings.isMyanmar;
-    final day = CalendarService.dayFor(date);
-    final nextFull = CalendarService.nextFullMoon(date);
-    final nextNew = CalendarService.nextNewMoon(date);
-    final nextSabbath = CalendarService.nextSabbath(date);
-    final holidays = holidaysOnWestern(date);
-    final shan = CalendarService.shanYear(date);
+    final day = CalendarService.dayFor(widget.date);
+    final nextFull = CalendarService.nextFullMoon(widget.date);
+    final nextNew = CalendarService.nextNewMoon(widget.date);
+    final nextSabbath = CalendarService.nextSabbath(widget.date);
+    final holidays = holidaysOnWestern(widget.date);
+    final shan = CalendarService.shanYear(widget.date);
     return Scaffold(
       appBar: AppBar(
         title: Text(my ? 'နေ့အသေးစိတ်' : 'Day details'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            tooltip: my ? 'မျှဝေရန်' : 'Share',
+            onPressed: () => _showSharePreview(context, day, holidays, my),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -128,41 +286,34 @@ class DayDetailScreen extends StatelessWidget {
             theme,
             title: my ? 'ဒီနေ့ရဲ့ အဖြစ်အပျက်များ' : "Today's events",
             children: [
-              FutureBuilder<List<dynamic>>(
-                future: EventService().eventsOn(date),
-                builder: (context, snap) {
-                  if (snap.connectionState == ConnectionState.waiting) {
-                    return const CircularProgressIndicator();
-                  }
-                  final events = snap.data ?? [];
-                  if (events.isEmpty) {
-                    return Text(
-                      my ? 'အဖြစ်အပျက် မရှိပါ' : 'No events',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    );
-                  }
-                  return Column(
-                    children: events
-                        .map((e) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                e.title as String,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
+              if (_loading)
+                const CircularProgressIndicator()
+              else if (_events.isEmpty)
+                Text(
+                  my ? 'အဖြစ်အပျက် မရှိပါ' : 'No events',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                )
+              else
+                Column(
+                  children: _events
+                      .map((e) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              e.title,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              e.location ?? '',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: theme.onSurface
+                                    .withValues(alpha: 0.85),
                               ),
-                              subtitle: Text(
-                                e.location ?? '',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.onSurface
-                                      .withValues(alpha: 0.85),
-                                ),
-                              ),
-                            ))
-                        .toList(),
-                  );
-                },
-              ),
+                            ),
+                          ))
+                      .toList(),
+                ),
             ],
           ),
         ],
@@ -225,7 +376,7 @@ class DayDetailScreen extends StatelessWidget {
   /// Traditional rule: the head turns by weekday; shown as a simple compass.
   Widget _nagahle(CalendarTheme theme, bool my) {
     const heads = ['အရှေ့', 'အနောက်', 'တောင်', 'မြောက်', 'အရှေ့တောင်', 'အနောက်မြောက်', 'အရှေ့မြောက်'];
-    final dir = heads[date.weekday % heads.length];
+    final dir = heads[widget.date.weekday % heads.length];
     return GlassCard(
       padding: const EdgeInsets.all(12),
       borderColor: theme.accent,
