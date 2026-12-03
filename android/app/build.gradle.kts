@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -7,10 +10,14 @@ plugins {
 // Release signing key, when present. android/key.properties is restored
 // in CI from the ANDROID_KEYSTORE_* secrets and never committed; its
 // storeFile is relative to android/app/ (upload-keystore.jks).
-val keystoreProperties = java.util.Properties()
+// NOTE: fully-qualified `java.util.Properties` / `java.io.FileInputStream`
+// do NOT work here — in a Gradle build script `java` resolves to the
+// `java` plugin extension, shadowing the `java` package (CI run #126:
+// "Unresolved reference 'util'" / "'io'"). Use the imports above.
+val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 val hasReleaseKey =
     keystorePropertiesFile.exists() && keystoreProperties["keyAlias"] != null
