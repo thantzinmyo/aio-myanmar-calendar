@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths: ['docs/**']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Generate info site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/generate_info_site.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload docs
