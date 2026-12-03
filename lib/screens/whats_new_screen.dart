@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../services/update_service.dart';
 import '../widgets/glass_card.dart';
 
 /// One released version and what it brought.
@@ -22,6 +23,16 @@ class WhatsNewEntry {
 
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
+  WhatsNewEntry(
+    version: '1.1.2',
+    date: 'December 2026',
+    headline: 'In-app updates: download and install inside the app.',
+    points: <String>[
+      'Updates now download and install inside the app — no browser needed. Download shows a progress bar with percent and MB, and the installer opens by itself when the download finishes.',
+      'The update dialog now shows the real changelog instead of raw release notes.',
+      'A downloaded update is reused when you tap Download again for the same version, instead of downloading twice.',
+    ],
+  ),
   WhatsNewEntry(
     version: '1.1.1',
     date: 'December 2026',
@@ -61,6 +72,81 @@ const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
     ],
   ),
 ];
+
+/// The local changelog entry for [version] (a leading "v" is
+/// ignored), or null when this build does not carry one.
+WhatsNewEntry? findWhatsNewEntry(String version) {
+  final String wanted = version.trim().toLowerCase().replaceFirst(
+    RegExp(r'^v'),
+    '',
+  );
+  for (final WhatsNewEntry entry in kWhatsNewEntries) {
+    if (entry.version.trim().toLowerCase() == wanted) return entry;
+  }
+  return null;
+}
+
+/// Notes to show in the update dialog for [version].
+class UpdateChangelog {
+  /// Headline from the local entry ('' when falling back to the
+  /// GitHub body).
+  final String headline;
+
+  /// One line per point, plain text, no markdown.
+  final List<String> points;
+
+  /// The "Full Changelog" compare URL when the GitHub body carried
+  /// one (shown once, as a plain link row); null otherwise.
+  final String? fullChangelogUrl;
+
+  const UpdateChangelog({
+    required this.headline,
+    required this.points,
+    this.fullChangelogUrl,
+  });
+}
+
+String? _firstUrl(String text) {
+  final int start = text.indexOf('http');
+  if (start < 0) return null;
+  final String url = text.substring(start).trim();
+  return url.isEmpty ? null : url;
+}
+
+/// Notes to show in the update dialog for [version].
+///
+/// The app's own local entry wins whenever we have one for the
+/// version — it is written by us, so it can never show raw GitHub
+/// markdown. Otherwise the GitHub body is cleaned up (see
+/// [cleanReleaseNotes]) and its Full Changelog compare URL is pulled
+/// out into [UpdateChangelog.fullChangelogUrl] instead of being
+/// shown as a repeated text line.
+UpdateChangelog changelogForVersion(String version, String rawBody) {
+  final WhatsNewEntry? entry = findWhatsNewEntry(version);
+  if (entry != null) {
+    return UpdateChangelog(headline: entry.headline, points: entry.points);
+  }
+  String? changelogUrl;
+  final List<String> points = <String>[];
+  for (final String line in cleanReleaseNotes(rawBody).split('\n')) {
+    final String text = line.trim();
+    if (text.isEmpty) continue;
+    final bool isChangelogLine =
+        text.toLowerCase().contains('full changelog') ||
+        (text.startsWith('https://github.com/') &&
+            text.contains('/compare/'));
+    if (isChangelogLine) {
+      changelogUrl ??= _firstUrl(text);
+      continue;
+    }
+    points.add(text);
+  }
+  return UpdateChangelog(
+    headline: '',
+    points: points,
+    fullChangelogUrl: changelogUrl,
+  );
+}
 
 /// Simple changelog screen fed by [kWhatsNewEntries].
 class WhatsNewScreen extends StatelessWidget {
