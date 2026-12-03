@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paths the FileProvider may share with the system installer:
+     the in-app update cache (getTemporaryDirectory()/aio-update)
+     where downloaded APKs are stored. Nothing else is exposed. -->
+<paths>
+    <cache-path name="aio-update" path="aio-update/" />
+</paths>
