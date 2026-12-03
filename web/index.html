@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="AIO Myanmar Calendar — Myanmar calendar with holidays, events and reminders by AIO HUB PSM.">
+  <meta name="theme-color" content="#C9A227">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AIO Calendar">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>AIO Myanmar Calendar</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    // AIO offline service worker (see web/sw.js). Flutter's own service
+    // worker unregisters itself on current Flutter versions, so this one
+    // provides the offline cache instead.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js');
+      });
+    }
+
+    // One-tap PWA install (beforeinstallprompt). Chrome fires this when
+    // the app is installable; capturing it lets the Flutter UI show its
+    // own "Install App" button instead of making the user hunt the
+    // browser menu. The Dart side reads these through
+    // lib/services/install_service.dart (web variant).
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.deferredPrompt = e;
+    });
+    // Already installed (launched from the home screen) or iOS
+    // standalone: no install button should ever show.
+    window.aioIsStandalone = function () {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+    };
+    window.aioCanInstall = function () {
+      return !!window.deferredPrompt && !window.aioIsStandalone();
+    };
+    // Prompts the stored event; resolves with the user's choice
+    // ('accepted' | 'dismissed' | 'unavailable'). The prompt can only
+    // be shown once per captured event, so it is cleared immediately.
+    window.aioPromptInstall = async function () {
+      var e = window.deferredPrompt;
+      if (!e) return 'unavailable';
+      window.deferredPrompt = null;
+      e.prompt();
+      var choice = await e.userChoice;
+      return choice && choice.outcome ? choice.outcome : 'unknown';
+    };
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

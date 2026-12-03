@@ -1,0 +1,37 @@
+{
+  "background_color": "#000000",
+  "description": "Myanmar calendar with holidays, events and reminders — AIO HUB PSM.",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "src": "icons/Icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "512x512",
+      "src": "icons/Icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icons/Icon-maskable-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/Icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/app/",
+  "name": "AIO Myanmar Calendar",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "scope": "/app/",
+  "short_name": "AIO Calendar",
+  "start_url": "/app/",
+  "theme_color": "#C9A227"
+}
