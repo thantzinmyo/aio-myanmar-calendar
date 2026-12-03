@@ -34,9 +34,9 @@ class ApkDownloadProgress {
   /// Whole percent, 0–100.
   int get percent => (fraction * 100).round();
 
-  /// "12.3 MB / 63.1 MB" (total shows "…" while unknown).
+  /// "12.3 MB / 63.1 MB" (total shows "..." while unknown).
   String get sizeLabel => '${_human(receivedBytes)} / '
-      '${totalBytes > 0 ? _human(totalBytes) : '…'}';
+      '${totalBytes > 0 ? _human(totalBytes) : '...'}';
 
   static String _human(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -63,7 +63,7 @@ class AppUpdater {
   http.Client? _activeClient;
   bool _cancelRequested = false;
 
-  /// Cache file for [version], e.g. `.../aio-update/app-1.1.2.apk`.
+  /// Cache file for [version], e.g. `.../aio-update/app-1.1.3.apk`.
   Future<File> apkFileForVersion(String version) async {
     final Directory dir = await _updateDir();
     return File('${dir.path}/app-$version.apk');
