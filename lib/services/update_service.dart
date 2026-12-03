@@ -22,6 +22,10 @@ class AppUpdateInfo {
   final int latestBuildNumber;
   final String releaseNotes;
   final String apkUrl;
+
+  /// Size in bytes of the APK asset, when the release lists it
+  /// (0 = unknown). Used to verify a cached download before reuse.
+  final int apkSize;
   final String releaseUrl;
   final bool forceUpdate;
 
@@ -30,6 +34,7 @@ class AppUpdateInfo {
     required this.latestBuildNumber,
     this.releaseNotes = '',
     this.apkUrl = '',
+    this.apkSize = 0,
     this.releaseUrl = '',
     this.forceUpdate = false,
   });
@@ -51,6 +56,12 @@ class AppUpdateInfo {
           json['release_notes'] as String? ??
           '',
       apkUrl: json['apkUrl'] as String? ?? json['apk_url'] as String? ?? '',
+      apkSize: json['apkSize'] is int
+          ? json['apkSize'] as int
+          : int.tryParse(
+                  '${json['apkSize'] ?? json['apk_size'] ?? 0}',
+                ) ??
+                0,
       releaseUrl:
           json['releaseUrl'] as String? ?? json['release_url'] as String? ?? '',
       forceUpdate: json['forceUpdate'] == true || json['force_update'] == true,
@@ -63,10 +74,67 @@ class AppUpdateInfo {
       'latestBuildNumber': latestBuildNumber,
       'releaseNotes': releaseNotes,
       'apkUrl': apkUrl,
+      'apkSize': apkSize,
       'releaseUrl': releaseUrl,
       'forceUpdate': forceUpdate,
     };
   }
+}
+
+/// Pick the APK asset to download from a GitHub release's asset list.
+///
+/// Prefers the universal build (`app-release.apk`, works on every
+/// device) and falls back to the first `.apk` asset only when the
+/// universal one is missing. Returns null when no `.apk` asset exists.
+/// Pure, so it is unit-tested directly.
+Map<String, dynamic>? selectApkAsset(List<Object?> assets) {
+  Map<String, dynamic>? firstApk;
+  for (final Object? asset in assets) {
+    if (asset is! Map<String, dynamic>) continue;
+    final String name = '${asset['name'] ?? ''}';
+    if (!name.toLowerCase().endsWith('.apk')) continue;
+    firstApk ??= asset;
+    if (name == 'app-release.apk') return asset;
+  }
+  return firstApk;
+}
+
+/// Clean a GitHub release body for display in the update dialog.
+///
+/// GitHub bodies are raw markdown and have bitten us before: the
+/// v1.1.1 notes carried the "**Full Changelog**" line three times
+/// because the release job ran more than once. This strips markdown
+/// bold/heading markers, unwraps `[text](url)` links to plain text,
+/// drops empty lines, and drops duplicate lines (keeping the first
+/// occurrence) — so a repeated changelog line shows once at most.
+/// Never throws; an empty or blank body yields ''.
+String cleanReleaseNotes(String raw) {
+  final List<String> kept = <String>[];
+  final Set<String> seen = <String>{};
+  for (final String line in raw.split('\n')) {
+    var text = line.trim();
+    if (text.isEmpty) continue;
+    // Headings ("## What's Changed") become plain text.
+    while (text.startsWith('#')) {
+      text = text.substring(1).trimLeft();
+    }
+    // Bold markers, inline code ticks and list bullets are dropped;
+    // the words stay.
+    text = text.replaceAll('**', '').replaceAll('`', '');
+    if (text.startsWith('- ') || text.startsWith('* ')) {
+      text = text.substring(2);
+    }
+    // [label](url) -> label. A bare URL stays as-is.
+    text = text.replaceAllMapped(
+      RegExp(r'\[([^\]]*)\]\([^)]*\)'),
+      (Match m) => m.group(1) ?? '',
+    );
+    text = text.trim();
+    if (text.isEmpty) continue;
+    if (!seen.add(text)) continue;
+    kept.add(text);
+  }
+  return kept.join('\n');
 }
 
 /// Compare two semantic version strings.
@@ -218,6 +286,10 @@ Future<AppUpdateInfo?> _checkCustomUrl(
     releaseNotes:
         '${decoded['release_notes'] ?? decoded['releaseNotes'] ?? ''}',
     apkUrl: '${decoded['apk_url'] ?? decoded['apkUrl'] ?? ''}',
+    apkSize: decoded['apk_size'] is int
+        ? decoded['apk_size'] as int
+        : int.tryParse('${decoded['apk_size'] ?? decoded['apkSize'] ?? 0}') ??
+              0,
     releaseUrl: '${decoded['release_url'] ?? decoded['releaseUrl'] ?? ''}',
     forceUpdate: forceUpdate,
   );
@@ -251,16 +323,16 @@ Future<AppUpdateInfo?> _checkGitHubReleases({
   final int latestBuild = _parseBuildNumber(tag);
 
   String apkUrl = '';
+  int apkSize = 0;
   final Object? assets = decoded['assets'];
   if (assets is List) {
-    for (final Object? asset in assets) {
-      if (asset is Map<String, dynamic>) {
-        final String name = '${asset['name'] ?? ''}';
-        if (name.toLowerCase().endsWith('.apk')) {
-          apkUrl = '${asset['browser_download_url'] ?? ''}';
-          break;
-        }
-      }
+    final Map<String, dynamic>? chosen = selectApkAsset(assets);
+    if (chosen != null) {
+      apkUrl = '${chosen['browser_download_url'] ?? ''}';
+      final Object? size = chosen['size'];
+      apkSize = size is int
+          ? size
+          : int.tryParse('$size') ?? 0;
     }
   }
 
@@ -274,6 +346,7 @@ Future<AppUpdateInfo?> _checkGitHubReleases({
     latestBuildNumber: latestBuild,
     releaseNotes: '${decoded['body'] ?? ''}',
     apkUrl: apkUrl,
+    apkSize: apkSize,
     releaseUrl: '${decoded['html_url'] ?? ''}',
     forceUpdate: false,
   );
