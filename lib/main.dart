@@ -165,8 +165,36 @@ void main() async {
   }
 }
 
-class AioMyanmarCalendarApp extends StatelessWidget {
+class AioMyanmarCalendarApp extends StatefulWidget {
   const AioMyanmarCalendarApp({super.key});
+
+  @override
+  State<AioMyanmarCalendarApp> createState() => _AioMyanmarCalendarAppState();
+}
+
+class _AioMyanmarCalendarAppState extends State<AioMyanmarCalendarApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    // System mode follows the phone: when the OS flips light/dark,
+    // re-resolve the current palette's variant.
+    final settings = context.read<AppSettings>();
+    if (settings.themeMode == 'system') {
+      unawaited(settings.reResolveTheme());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -262,21 +290,13 @@ class AioMyanmarCalendarApp extends StatelessWidget {
           child: child!,
         );
       },
-      // Explicit light/dark overrides the palette brightness; 'system'
-      // leaves the palette's own brightness alone.
-      theme: (settings.themeMode == 'light' || settings.themeMode == 'dark')
-          ? withFont(base).copyWith(
-              brightness: settings.themeMode == 'dark'
-                  ? Brightness.dark
-                  : Brightness.light,
-            )
-          : withFont(base),
+      // The stored theme id is already the resolved light/dark
+      // variant of the chosen palette for the current mode, so the
+      // Material theme is just that variant — no brightness override.
+      // System mode follows the phone via didChangePlatformBrightness
+      // above, which re-resolves the variant when the OS flips.
+      theme: withFont(base),
       darkTheme: withFont(base),
-      themeMode: switch (settings.themeMode) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -398,8 +418,8 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  /// Bottom nav: frosted-glass bar (translucent + blur) in Soft Glass,
-  /// plain bar for the other themes.
+  /// Bottom nav: frosted-glass bar (translucent + blur) on every
+  /// palette — glass is the design language, not a single theme.
   Widget _bottomNav(AppSettings settings, bool my) {
     final theme = themeById(settings.themeId);
     final bar = BottomNavigationBar(
