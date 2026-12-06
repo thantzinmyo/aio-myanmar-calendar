@@ -1,7 +1,7 @@
 name: aio_myanmar_calendar
 description: "AIO Myanmar Calendar — Myanmar and Western dates side by side, moon phases, astrology, holidays, events, and printable calendars. Made by AIO HUB PSM."
 publish_to: 'none'
-version: 1.2.0+1
+version: 1.2.1+8
 
 environment:
   sdk: ^3.8.0
