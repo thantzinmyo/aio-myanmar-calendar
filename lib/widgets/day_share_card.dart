@@ -3,8 +3,7 @@
 // Pure rendering from the values passed in — no clock, no async loads —
 // so the card is deterministic in tests and in the share capture. The
 // look follows the app's own cards: gold header band (the Home hero
-// treatment: gold for Soft Glass, the theme primary otherwise) over a
-// surface body with a gold border. The theme comes from AppSettings,
+// treatment) over a surface body with a gold border. The theme comes from AppSettings,
 // the same way GlassCard reads it.
 
 import 'package:flutter/material.dart';
@@ -14,6 +13,7 @@ import '../data/holidays.dart';
 import '../models/calendar_event.dart';
 import '../models/day_note.dart';
 import '../services/calendar_service.dart';
+import '../services/day_types.dart';
 import '../services/settings_service.dart';
 import '../services/widget_service.dart';
 import '../themes/app_themes.dart';
@@ -135,13 +135,21 @@ class DayShareCard extends StatelessWidget {
                     moonPhaseName(day.moonPhase) +
                         (day.isSabbath ? ' | ဥပုသ်' : ''),
                   ),
+                  // Labels here are Burmese, so the values are the
+                  // engine's Burmese translations too (never the raw
+                  // English keys like 'Yatyaza' / 'Human').
                   if (day.yatyaza.isNotEmpty)
-                    _infoRow(theme, Icons.wb_sunny, 'ရက်ရာဇာ', day.yatyaza),
+                    _infoRow(theme, Icons.wb_sunny, 'ရက်ရာဇာ',
+                        burmeseDayType(day.yatyaza)),
                   if (day.pyathada.isNotEmpty)
                     _infoRow(
-                        theme, Icons.warning_amber, 'ပြဿဒါး', day.pyathada),
+                        theme,
+                        Icons.warning_amber,
+                        'ပြဿဒါး',
+                        burmeseDayType(day.pyathada)),
                   if (day.nakhat.isNotEmpty)
-                    _infoRow(theme, Icons.star, 'နက္ခတ်', day.nakhat),
+                    _infoRow(theme, Icons.star, 'နက္ခတ်',
+                        burmeseDayType(day.nakhat)),
                   if (holidays.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Wrap(

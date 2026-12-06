@@ -43,6 +43,13 @@ class MonthGrid extends StatelessWidget {
   final Set<DateTime> holidayDays;
   final ValueChanged<DateTime>? onDayTap;
   final DateTime? selectedDay;
+  // Display preferences (Settings → Display Preferences). All default
+  // to true so existing screens look unchanged.
+  final bool showHolidays;
+  final bool showSabbath;
+  final bool showAstrology;
+  final bool showWesternDates;
+  final bool showMyanmarDates;
 
   const MonthGrid({
     super.key,
@@ -54,6 +61,11 @@ class MonthGrid extends StatelessWidget {
     this.holidayDays = const {},
     this.onDayTap,
     this.selectedDay,
+    this.showHolidays = true,
+    this.showSabbath = true,
+    this.showAstrology = true,
+    this.showWesternDates = true,
+    this.showMyanmarDates = true,
   });
 
   @override
@@ -76,8 +88,14 @@ class MonthGrid extends StatelessWidget {
                 isToday: isSameDay(d, today),
                 isCurrentMonth: d.month == month,
                 hasEvent: eventDays.any((e) => isSameDay(e, d)),
-                isHoliday: holidayDays.any((e) => isSameDay(e, d)) ||
-                    my.holidays.isNotEmpty,
+                isHoliday: showHolidays &&
+                    (holidayDays.any((e) => isSameDay(e, d)) ||
+                        my.holidays.isNotEmpty),
+                isYatyaza: showAstrology && my.yatyaza.isNotEmpty,
+                isPyathada: showAstrology && my.pyathada.isNotEmpty,
+                showSabbath: showSabbath,
+                showWesternDates: showWesternDates,
+                showMyanmarDates: showMyanmarDates,
                 isSelected:
                     selectedDay != null && isSameDay(d, selectedDay!),
                 onTap: onDayTap == null ? null : () => onDayTap!(d),
@@ -155,7 +173,12 @@ class _DayCell extends StatelessWidget {
   final bool isCurrentMonth;
   final bool hasEvent;
   final bool isHoliday;
+  final bool isYatyaza;
+  final bool isPyathada;
   final bool isSelected;
+  final bool showSabbath;
+  final bool showWesternDates;
+  final bool showMyanmarDates;
   final VoidCallback? onTap;
 
   const _DayCell({
@@ -167,7 +190,12 @@ class _DayCell extends StatelessWidget {
     required this.isCurrentMonth,
     required this.hasEvent,
     required this.isHoliday,
+    required this.isYatyaza,
+    required this.isPyathada,
     required this.isSelected,
+    required this.showSabbath,
+    required this.showWesternDates,
+    required this.showMyanmarDates,
     required this.onTap,
   });
 
@@ -175,18 +203,41 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = layout.style == GridLayoutStyle.compact ||
         layout.style == GridLayoutStyle.minimal;
+    final isSabbath = showSabbath && myanmar.isSabbath;
     Color? bg;
     if (isToday) {
       bg = theme.todayColor.withValues(alpha: 0.35);
-    } else if (layout.tintByAstrology && myanmar.isSabbath) {
+    } else if (layout.tintByAstrology && isSabbath) {
       bg = theme.sabbathColor.withValues(alpha: 0.25);
     } else if (layout.tintByAstrology && isHoliday) {
       bg = theme.holidayColor.withValues(alpha: 0.22);
     }
-    // Soft Glass: every day cell is a glass tile, not a flat cell.
+    // Every day cell is a glass tile, not a flat cell (glass is the
+    // design language on all palettes).
     // Raised 0.4 -> 0.75 so the number/sub-date stay crisp.
     bg ??= theme.isGlass ? theme.surface.withValues(alpha: 0.75) : null;
     final showMoon = layout.showMoon && !compact;
+    // Big Western numerals like the reference calendar: large bold
+    // display digits (Padauk Bold, the app's own font — no new font
+    // file). Compact/minimal layouts stay small by design.
+    final numberSize = compact ? 15.0 : 22.0;
+    final numberWeight =
+        compact ? FontWeight.w600 : FontWeight.w800;
+    // Lunar line: moon phase + fortnight day, like the reference
+    // ("လဆုတ် 12", "လဆန်း 1"); full/new moon show the phase name.
+    final String lunarLabel;
+    switch (myanmar.moonPhase) {
+      case 'full':
+        lunarLabel = 'လပြည့်';
+      case 'new':
+        lunarLabel = 'လကွယ်';
+      case 'waxing':
+        lunarLabel = 'လဆန်း ${myanmar.fortnightDay}';
+      case 'waning':
+        lunarLabel = 'လဆုတ် ${myanmar.fortnightDay}';
+      default:
+        lunarLabel = '${myanmar.fortnightDay}';
+    }
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -209,12 +260,45 @@ class _DayCell extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // TODAY badge slot: reserved on every cell so all rows stay
+            // the same height; only today's cell shows the pill.
+            if (!compact)
+              SizedBox(
+                height: 13,
+                child: isToday
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.todayColor,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          'TODAY',
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            color: textOn(theme.todayColor),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            // Big number: the Western day by default. With Western
+            // dates hidden, the Myanmar fortnight day takes its place;
+            // if both are hidden, the Western number stays so the grid
+            // never goes dateless.
             Text(
-              '${date.day}',
+              showWesternDates
+                  ? '${date.day}'
+                  : showMyanmarDates
+                      ? '${myanmar.fortnightDay}'
+                      : '${date.day}',
               style: TextStyle(
-                fontSize: 15,
-                fontWeight:
-                    isToday ? FontWeight.w700 : FontWeight.w600,
+                fontSize: numberSize,
+                fontWeight: numberWeight,
                 color: isCurrentMonth
                     ? theme.onSurface
                     // Contrast pass: was 0.35 — neighbouring-month days
@@ -223,9 +307,9 @@ class _DayCell extends StatelessWidget {
                     : theme.onSurface.withValues(alpha: 0.75),
               ),
             ),
-            if (layout.showLunarDay && !compact)
+            if (showMyanmarDates && layout.showLunarDay && !compact)
               Text(
-                '${myanmar.fortnightDay}',
+                lunarLabel,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -236,15 +320,23 @@ class _DayCell extends StatelessWidget {
               ),
             // Moon dot only on full/new moon days (the daily phase lives
             // in the Moon-band layout); every-day dots made the grid noisy.
-            if (showMoon && (myanmar.isFullMoon || myanmar.isNewMoon))
+            if (showMyanmarDates &&
+                showMoon &&
+                (myanmar.isFullMoon || myanmar.isNewMoon))
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: MonthGrid._moonDot(myanmar.moonPhase, theme.onSurface),
               ),
+            // Day-type markers, in legend order: Yatyaza and Pyathada
+            // are squares, Sabbath / Holiday / Event are circles.
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (myanmar.isSabbath)
+                if (isYatyaza)
+                  _typeSquare(theme.yatyazaColor),
+                if (isPyathada)
+                  _typeSquare(theme.pyathadaColor),
+                if (isSabbath)
                   Container(
                     width: 6,
                     height: 6,
@@ -278,6 +370,19 @@ class _DayCell extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Square day-type marker (Yatyaza / Pyathada), matching the legend.
+  static Widget _typeSquare(Color color) {
+    return Container(
+      width: 7,
+      height: 7,
+      margin: const EdgeInsets.symmetric(horizontal: 1),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(2),
       ),
     );
   }
