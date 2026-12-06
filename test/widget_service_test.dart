@@ -395,8 +395,8 @@ void main() {
     });
   });
 
-  group('About Web section (v1.1.5)', () {
-    testWidgets('shows the three Web rows and the 1.1.5 version', (tester) async {
+  group('About Web section (v1.2.0)', () {
+    testWidgets('shows the three Web rows and the 1.2.0 version', (tester) async {
       SharedPreferences.setMockInitialValues({
         'onboarded': true,
         'theme_id': 'aio_gold',
@@ -412,7 +412,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Version 1.1.5+7'), findsOneWidget);
+      expect(find.text('Version 1.2.0+1'), findsOneWidget);
       // The Web section sits below the fold — scroll it into view.
       await tester.drag(find.byType(ListView), const Offset(0, -900));
       await tester.pump();
