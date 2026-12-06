@@ -347,7 +347,7 @@ void main() {
     testWidgets('tap opens the page once; today returns home', (tester) async {
       SharedPreferences.setMockInitialValues({
         'onboarded': true,
-        'theme_id': 'soft_glass',
+        'theme_id': 'aio_gold',
       });
       final settings = AppSettings();
       await settings.load();
@@ -399,7 +399,7 @@ void main() {
     testWidgets('shows the three Web rows and the 1.1.5 version', (tester) async {
       SharedPreferences.setMockInitialValues({
         'onboarded': true,
-        'theme_id': 'soft_glass',
+        'theme_id': 'aio_gold',
       });
       final settings = AppSettings();
       await settings.load();

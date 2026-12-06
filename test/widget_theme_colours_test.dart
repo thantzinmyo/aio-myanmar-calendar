@@ -9,8 +9,9 @@ import 'package:aio_myanmar_calendar/themes/app_themes.dart';
 
 void main() {
   group('themeColourMap', () {
-    test('all 14 themes expose the 4 widget colour keys', () {
-      expect(allCalendarThemes.length, 14);
+    test('all 10 themes expose the 4 widget colour keys', () {
+      // 5 palettes x light/dark (theme reduction, 2026-12-07).
+      expect(allCalendarThemes.length, 10);
       for (final theme in allCalendarThemes) {
         final map = WidgetService.themeColourMap(theme);
         expect(

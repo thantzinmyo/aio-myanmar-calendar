@@ -101,8 +101,8 @@ Widget _wrap(Widget child, AppSettings settings) {
   );
 }
 
-// Fresh-install default is Soft Glass (Alexander, 2026-12-02).
-Future<AppSettings> _settings({String themeId = 'soft_glass'}) async {
+// Fresh-install default is AIO Gold (Alexander, 2026-12-07).
+Future<AppSettings> _settings({String themeId = 'aio_gold'}) async {
   SharedPreferences.setMockInitialValues({});
   final s = AppSettings();
   await s.load();
@@ -150,7 +150,7 @@ void main() {
     );
   }
 
-  testWidgets('design: home default (Soft Glass) with promo banner', (tester) async {
+  testWidgets('design: home default (AIO Gold) with promo banner', (tester) async {
     final s = await _settings();
     await shot(
       tester,
@@ -186,8 +186,8 @@ void main() {
   });
 
   testWidgets('design: home Thadingyut theme', (tester) async {
-    final s = await _settings(themeId: 'thadingyut');
-    await shot(tester, 'home_thadingyut', const HomeScreen(), s);
+    final s = await _settings(themeId: 'thingyan');
+    await shot(tester, 'home_thingyan', const HomeScreen(), s);
   });
 
   testWidgets('design: day details', (tester) async {
@@ -304,10 +304,24 @@ void main() {
   });
 
   test('design: theme palette sanity', () {
-    expect(allCalendarThemes.length, greaterThanOrEqualTo(14));
-    expect(allCalendarThemes.first.id, 'soft_glass');
-    expect(themeById('soft_glass').isGlass, isTrue);
+    // Five palettes (2026-12-07), each in a light and a dark variant.
+    expect(allCalendarThemes.length, 10);
+    expect(paletteIds, ['aio_gold', 'red', 'blue', 'jade', 'thingyan']);
+    expect(allCalendarThemes.first.id, 'aio_gold');
+    expect(themeById('aio_gold').isGlass, isTrue);
     expect(themeById('aio_gold').isDark, isTrue);
-    expect(themeById('nope').id, 'soft_glass');
+    expect(themeById('aio_gold_light').isDark, isFalse);
+    expect(themeById('nope').id, 'aio_gold');
+    // Legacy ids land on their palette (Ruby -> Red, Sapphire -> Blue);
+    // removed palettes fall back to Gold.
+    expect(paletteOf('ruby'), 'red');
+    expect(paletteOf('sapphire'), 'blue');
+    expect(paletteOf('soft_glass'), 'aio_gold');
+    expect(resolveThemeId('red', mode: 'dark', platformDark: false),
+        'red_dark');
+    expect(resolveThemeId('blue', mode: 'system', platformDark: false),
+        'blue_light');
+    expect(resolveThemeId('aio_gold', mode: 'system', platformDark: true),
+        'aio_gold');
   });
 }

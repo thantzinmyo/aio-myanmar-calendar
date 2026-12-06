@@ -10,7 +10,7 @@ import 'package:aio_myanmar_calendar/widgets/glass_card.dart';
 /// Contrast pass (2026-12-02): Alexander reported the text looked faded
 /// everywhere on the installed APK. These tests lock in the fixes:
 /// dark/heavy text colours on every palette, w600+ body text, and
-/// opaque-enough Soft Glass so text on glass stays crisp.
+/// opaque-enough glass so text on glass stays crisp.
 ///
 /// WCAG-style ratio, same maths as [Color.computeLuminance].
 double _contrast(Color a, Color b) {
@@ -134,11 +134,14 @@ void main() {
       test('${theme.id}: textOn readable on every fill colour', () {
         // Highlighted cells / badges sit on solid today, sabbath and
         // holiday fills with textOn() text. The old textOn test only
-        // covered accent/primary fills.
+        // covered accent/primary fills. Day-type pills (2026-12-07)
+        // also sit on yatyaza / pyathada fills.
         for (final fill in [
           theme.todayColor,
           theme.sabbathColor,
           theme.holidayColor,
+          theme.yatyazaColor,
+          theme.pyathadaColor,
         ]) {
           expect(_contrast(textOn(fill), fill), greaterThanOrEqualTo(4.5),
               reason: '${theme.id} textOn($fill)');
@@ -197,10 +200,10 @@ void main() {
     testWidgets('theme screen hero uses textOn(primary), not dark text',
         (tester) async {
       // Regression test for the Home hero bug, locked in on the new
-      // screen: hardcoded 0xFF1A1A1A on theme.primary is 1.47 on Royal
-      // and below 4.5 on 7 of 14 themes. The preview hero must use
-      // textOn(primary) on every theme.
-      for (final id in ['royal', 'lacquer', 'emerald', 'soft_glass']) {
+      // screen: hardcoded 0xFF1A1A1A on theme.primary was 1.47 on Royal
+      // and below 4.5 on 7 of the old 14 themes. The preview hero must
+      // use textOn(primary) on every theme.
+      for (final id in ['aio_gold', 'red', 'blue', 'jade', 'thingyan']) {
         final theme = themeById(id);
         final settings = AppSettings()
           ..themeId = id
@@ -234,7 +237,7 @@ void main() {
     });
   });
 
-  group('Soft Glass opacity', () {
+  group('Glass opacity', () {
     testWidgets('GlassCard gradient alphas >= 0.7', (tester) async {
       final settings = AppSettings();
       await tester.pumpWidget(
@@ -292,7 +295,7 @@ void main() {
     });
 
     test('glass ThemeData surfaces are opaque enough', () {
-      final glass = themeById('soft_glass');
+      final glass = themeById('aio_gold');
       final data = toThemeData(glass);
       expect(data.cardColor.a, greaterThanOrEqualTo(0.8));
       expect(data.appBarTheme.backgroundColor!.a,

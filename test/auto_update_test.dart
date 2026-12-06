@@ -99,7 +99,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'onboarded': true,
-        'theme_id': 'soft_glass',
+        'theme_id': 'aio_gold',
       });
       final AppSettings settings = AppSettings();
       await settings.load();

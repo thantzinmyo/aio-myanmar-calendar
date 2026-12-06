@@ -56,8 +56,8 @@ void main() {
       return s;
     }
 
-    testWidgets('blurs in Soft Glass mode', (tester) async {
-      final s = await settingsWith('soft_glass');
+    testWidgets('blurs in glass mode', (tester) async {
+      final s = await settingsWith('aio_gold');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
           value: s,
@@ -71,7 +71,9 @@ void main() {
       expect(find.text('glass'), findsOneWidget);
     });
 
-    testWidgets('falls back to a plain Card in AIO Gold', (tester) async {
+    testWidgets('renders glass in AIO Gold too', (tester) async {
+      // Glass is the design language on every palette now (2026-12-07),
+      // so Gold no longer falls back to a plain Card.
       final s = await settingsWith('aio_gold');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
@@ -82,12 +84,12 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(Card), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.byType(BackdropFilter), findsWidgets);
+      expect(find.text('gold'), findsOneWidget);
     });
 
     testWidgets('GlassAlertDialog shows title and actions', (tester) async {
-      final s = await settingsWith('soft_glass');
+      final s = await settingsWith('aio_gold');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
           value: s,
@@ -120,7 +122,7 @@ void main() {
     });
 
     testWidgets('GlassEmptyState shows icon + text in glass', (tester) async {
-      final s = await settingsWith('soft_glass');
+      final s = await settingsWith('aio_gold');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
           value: s,
@@ -141,7 +143,7 @@ void main() {
     });
 
     testWidgets('GlassLoading shows a spinner in glass', (tester) async {
-      final s = await settingsWith('soft_glass');
+      final s = await settingsWith('aio_gold');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
           value: s,

@@ -190,7 +190,7 @@ void main() {
     Future<void> pumpSearch(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'onboarded': true,
-        'theme_id': 'soft_glass',
+        'theme_id': 'aio_gold',
         kEventsStorageKey: jsonEncode(
           _sampleEvents().map((e) => e.toJson()).toList(),
         ),
@@ -219,7 +219,7 @@ void main() {
       // assert on the hint text and on the absence of a result row.
       expect(
         find.text(
-          'Event, မှတ်စု, ကုသိုလ် မှတ်တမ်းတွေထဲက ရှာနိုင်ပါတယ် — ဥပမာ "ဆွမ်း"',
+          'Event, မှတ်စု, ကုသိုလ် မှတ်တမ်း၊ ပိတ်ရက်တွေထဲက ရှာနိုင်ပါတယ် — ဥပမာ "ဆွမ်း"',
         ),
         findsOneWidget,
       );
@@ -281,7 +281,7 @@ void main() {
     testWidgets('renders the day, holiday, event and note', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'onboarded': true,
-        'theme_id': 'soft_glass',
+        'theme_id': 'aio_gold',
       });
       final settings = AppSettings();
       await settings.load();

@@ -149,17 +149,20 @@ void main() {
     });
   });
 
-  group('soft glass default theme', () {
-    test('fresh install defaults to Soft Glass', () async {
+  group('AIO Gold default theme', () {
+    test('fresh install defaults to AIO Gold in System mode', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = AppSettings();
       await settings.load();
-      expect(settings.themeId, 'soft_glass');
-      expect(allCalendarThemes.first.id, 'soft_glass');
-      expect(themeById('nope').id, 'soft_glass');
+      // System mode resolves Gold to the variant matching the phone;
+      // tests run light, so the stored id is the light variant.
+      expect(settings.themeId, 'aio_gold_light');
+      expect(settings.themeMode, 'system');
+      expect(allCalendarThemes.first.id, 'aio_gold');
+      expect(themeById('nope').id, 'aio_gold');
       expect(themeById('aio_gold').id, 'aio_gold');
-      expect(themeById('soft_glass').isGlass, isTrue);
-      expect(allCalendarThemes.length, greaterThanOrEqualTo(14));
+      expect(themeById('aio_gold').isGlass, isTrue);
+      expect(allCalendarThemes.length, 10);
     });
   });
 
