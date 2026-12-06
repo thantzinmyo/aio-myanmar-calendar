@@ -543,3 +543,78 @@ List<Holiday> upcomingHolidays(DateTime from, int days) {
   }
   return result;
 }
+
+/// A long weekend: a run of days off (weekend days + holidays) that
+/// contains at least one holiday and lasts 3+ days.
+class LongWeekend {
+  final DateTime start;
+  final DateTime end;
+  final List<Holiday> holidays;
+
+  const LongWeekend({
+    required this.start,
+    required this.end,
+    required this.holidays,
+  });
+
+  int get days => end.difference(start).inDays + 1;
+}
+
+/// Next occurrence of [h] on or after [now], or `null` for
+/// variable-date holidays (Eid, Deepavali, Chinese New Year, Shan New
+/// Year) — their date is announced annually and must never be guessed.
+/// Callers must handle the `null` case explicitly.
+DateTime? holidayNextDate(Holiday h, DateTime now) {
+  if (h.isVariableDate) return null;
+  if (h.westernMonth != null && h.westernDay != null) {
+    var d = DateTime(now.year, h.westernMonth!, h.westernDay!);
+    if (d.isBefore(DateTime(now.year, now.month, now.day))) {
+      d = DateTime(now.year + 1, h.westernMonth!, h.westernDay!);
+    }
+    return d;
+  }
+  // Myanmar-date holidays: scan forward for the match.
+  for (var i = 0; i < 400; i++) {
+    final d = DateTime(now.year, now.month, now.day).add(Duration(days: i));
+    if (holidaysOnWestern(d).any((x) => x.id == h.id)) return d;
+  }
+  return DateTime(now.year + 1, 1, 1);
+}
+
+/// Long weekends of [year]: maximal runs of Saturdays, Sundays and
+/// holidays, at least 3 days long, containing at least one holiday.
+/// Pure — tested in test/views_gaps_test.dart.
+List<LongWeekend> longWeekends(int year) {
+  final result = <LongWeekend>[];
+  DateTime? runStart;
+  var runHolidays = <Holiday>[];
+  void closeRun(DateTime end) {
+    if (runStart != null &&
+        runHolidays.isNotEmpty &&
+        end.difference(runStart!).inDays + 1 >= 3) {
+      result.add(
+        LongWeekend(start: runStart!, end: end, holidays: runHolidays),
+      );
+    }
+    runStart = null;
+    runHolidays = <Holiday>[];
+  }
+
+  var d = DateTime(year, 1, 1);
+  final last = DateTime(year, 12, 31);
+  while (!d.isAfter(last)) {
+    final hs = holidaysOnWestern(d);
+    final isOff = d.weekday == DateTime.saturday ||
+        d.weekday == DateTime.sunday ||
+        hs.isNotEmpty;
+    if (isOff) {
+      runStart ??= d;
+      runHolidays.addAll(hs);
+    } else {
+      closeRun(d.subtract(const Duration(days: 1)));
+    }
+    d = d.add(const Duration(days: 1));
+  }
+  closeRun(last);
+  return result;
+}
