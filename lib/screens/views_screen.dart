@@ -2,19 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/holidays.dart';
+import '../layouts/grid_layouts.dart';
 import '../services/calendar_service.dart';
 import '../services/event_service.dart';
 import '../services/good_days_service.dart';
 import '../services/notes_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../utils/date_utils.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/live_clock.dart';
+import '../widgets/month_grid.dart';
 import 'day_detail_screen.dart';
 import 'good_days_screen.dart';
 import 'holidays_screen.dart';
 import 'merit_screen.dart';
 import 'notes_screen.dart';
+import 'people_screen.dart';
 
 /// Views hub (like the reference app's Views screen): Week, Myanmar
 /// Month, Agenda, Day View, Merit diary, Notes; Explore: Holidays,
@@ -36,6 +40,9 @@ class ViewsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         children: [
           _sectionTitle(my ? 'Views' : 'Views'),
+          _tile(context, Icons.calendar_view_month, my ? 'နှစ်အလိုက်' : 'Year View',
+              my ? '၁၂ လ — ပိတ်ရက်အရေအတွက်နှင့်အတူ' : 'All 12 months with holiday counts',
+              () => _open(context, const YearViewScreen())),
           _tile(context, Icons.view_week, my ? 'အပတ်စဉ်' : 'Week',
               my ? '၇ ရက် — မြန်မာရက် နှင့် လအခြေအနေ' : '7 days with Myanmar dates and moon',
               () => _open(context, const WeekViewScreen())),
@@ -48,6 +55,12 @@ class ViewsScreen extends StatelessWidget {
           _tile(context, Icons.today, my ? 'နေ့အလိုက် ကြည့်ရန်' : 'Day View',
               my ? 'ရက်ရွေးပြီး နေ့အသေးစိတ် ကြည့်ရန်' : 'Pick a date to see its details',
               () => _pickDay(context)),
+          _tile(context, Icons.nights_stay, my ? 'ဝါတွင်း' : 'Buddhist Lent',
+              my ? 'ဝါတွင်းကာလ — ဥပုသ် နှင့် လပြည့်များ' : 'Lent days, Sabbaths and full moons',
+              () => _open(context, const LentViewScreen())),
+          _tile(context, Icons.cake, my ? 'လူများ' : 'People',
+              my ? 'မွေးနေ့များ၊ အသက်နှင့် မွေးဖွားရာဇာ' : 'Birthdays, ages and birth signs',
+              () => _open(context, const PeopleScreen())),
           _tile(context, Icons.volunteer_activism, my ? 'ကုသိုလ် မှတ်တမ်း' : 'Merit diary',
               my ? 'လှူဒါန်းမှု၊ သီလ၊ တရားထိုင်မှတ်တမ်း' : 'Donations, precepts, meditation log',
               () => _open(context, const MeritScreen())),
@@ -468,4 +481,437 @@ class _AgendaRow {
   final List<String> labels;
 
   const _AgendaRow({required this.date, required this.day, required this.labels});
+}
+
+/// Western month names in Burmese, for the Year view.
+const List<String> _westernMonthNamesMy = <String>[
+  'ဇန်နဝါရီ',
+  'ဖေဖော်ဝါရီ',
+  'မတ်',
+  'ဧပြီ',
+  'မေ',
+  'ဇွန်',
+  'ဇူလိုင်',
+  'သြဂုတ်',
+  'စက်တင်ဘာ',
+  'အောက်တိုဘာ',
+  'နိုဝင်ဘာ',
+  'ဒီဇင်ဘာ',
+];
+
+const List<String> _westernMonthNamesEn = <String>[
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// Holiday days of one Western month (distinct days with a public,
+/// religious or cultural holiday, Western-fixed or Myanmar-fixed).
+Set<int> _holidayDaysOfMonth(int year, int month) {
+  final days = <int>{};
+  final count = DateTime(year, month + 1, 0).day;
+  for (var d = 1; d <= count; d++) {
+    final date = DateTime(year, month, d);
+    if (holidaysOnWestern(date).isNotEmpty ||
+        CalendarService.dayFor(date).holidays.isNotEmpty) {
+      days.add(d);
+    }
+  }
+  return days;
+}
+
+/// Year view: all 12 months with holiday counts; tap a month to open
+/// it as a full grid (reference: the mCal Views hub "Year View").
+class YearViewScreen extends StatefulWidget {
+  const YearViewScreen({super.key});
+
+  @override
+  State<YearViewScreen> createState() => _YearViewScreenState();
+}
+
+class _YearViewScreenState extends State<YearViewScreen> {
+  late int _year;
+
+  @override
+  void initState() {
+    super.initState();
+    _year = LiveClock.now().year;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = themeById(settings.themeId);
+    final my = settings.isMyanmar;
+    final now = LiveClock.now();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(my ? '$_year ခုနှစ်' : 'Year $_year'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            tooltip: my ? 'ရှေ့နှစ်' : 'Previous year',
+            onPressed: () => setState(() => _year -= 1),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            tooltip: my ? 'နောက်နှစ်' : 'Next year',
+            onPressed: () => setState(() => _year += 1),
+          ),
+        ],
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.92,
+        ),
+        itemCount: 12,
+        itemBuilder: (context, i) {
+          final month = i + 1;
+          final holidayDays = _holidayDaysOfMonth(_year, month);
+          final daysInMonth = DateTime(_year, month + 1, 0).day;
+          final name = my
+              ? _westernMonthNamesMy[month - 1]
+              : _westernMonthNamesEn[month - 1];
+          return GlassCard(
+            padding: const EdgeInsets.all(10),
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MonthViewScreen(year: _year, month: month),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    my
+                        ? 'ပိတ်ရက် ${holidayDays.length} ရက်'
+                        : '${holidayDays.length} holidays',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.onSurface.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 7,
+                        mainAxisSpacing: 2,
+                        crossAxisSpacing: 2,
+                      ),
+                      itemCount: daysInMonth,
+                      itemBuilder: (_, d) {
+                        final day = d + 1;
+                        final isToday = _year == now.year &&
+                            month == now.month &&
+                            day == now.day;
+                        final isHoliday = holidayDays.contains(day);
+                        return Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isToday ? theme.todayColor : null,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '$day',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight:
+                                  isToday ? FontWeight.w800 : FontWeight.w600,
+                              color: isToday
+                                  ? textOn(theme.todayColor)
+                                  : isHoliday
+                                      ? theme.holidayColor
+                                      : theme.onSurface,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One Western month as a full grid (opened from the Year view).
+class MonthViewScreen extends StatelessWidget {
+  final int year;
+  final int month;
+
+  const MonthViewScreen({super.key, required this.year, required this.month});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = themeById(settings.themeId);
+    final my = settings.isMyanmar;
+    final layout = allGridLayouts.firstWhere(
+      (l) => l.style == GridLayoutStyle.almanac,
+      orElse: () => allGridLayouts.first,
+    );
+    final holidayDays = holidaysInMonth(year, month)
+        .map((h) {
+          if (h.westernMonth != null && h.westernDay != null) {
+            return DateTime(year, h.westernMonth!, h.westernDay!);
+          }
+          if (h.myanmarMonth != null && h.myanmarDay != null) {
+            return CalendarService.myanmarToWestern(
+              year,
+              h.myanmarMonth!,
+              h.myanmarDay!,
+            );
+          }
+          return null;
+        })
+        .whereType<DateTime>()
+        .toSet();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          my
+              ? '${_westernMonthNamesMy[month - 1]} $year'
+              : '${_westernMonthNamesEn[month - 1]} $year',
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: MonthGrid(
+          year: year,
+          month: month,
+          theme: theme,
+          layout: layout,
+          holidayDays: holidayDays,
+          onDayTap: (d) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DayDetailScreen(date: d),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Buddhist Lent (ဝါတွင်း): from the full moon of Waso (Myanmar
+/// month 4) to the full moon of Thadingyut (Myanmar month 7).
+/// Pure computation, tested in test/views_gaps_test.dart.
+({DateTime start, DateTime end, List<DateTime> sabbaths, List<DateTime> fullMoons})
+    lentPeriod(int year) {
+  DateTime? start;
+  DateTime? end;
+  final fullMoons = <DateTime>[];
+  // Lent falls in Jun–Nov; scan the whole span once.
+  var d = DateTime(year, 6, 1);
+  final last = DateTime(year, 11, 30);
+  while (!d.isAfter(last)) {
+    final day = CalendarService.dayFor(d);
+    if (day.moonPhase == 'full' && day.myanmarMonth == 4 && start == null) {
+      start = d;
+    }
+    if (day.moonPhase == 'full' && day.myanmarMonth == 7 && end == null) {
+      end = d;
+    }
+    d = d.add(const Duration(days: 1));
+  }
+  // Fall back to the year's first Waso/Thadingyut full moons if the
+  // scan window missed them (never expected — the window covers Jun–Nov).
+  start ??= DateTime(year, 7, 1);
+  end ??= DateTime(year, 10, 1);
+  final sabbaths = <DateTime>[];
+  var s = start;
+  while (!s.isAfter(end)) {
+    final day = CalendarService.dayFor(s);
+    if (day.moonPhase == 'full') fullMoons.add(s);
+    if (day.isSabbath) sabbaths.add(s);
+    s = s.add(const Duration(days: 1));
+  }
+  return (start: start, end: end, sabbaths: sabbaths, fullMoons: fullMoons);
+}
+
+/// Buddhist Lent view: the Lent season's span, its Sabbaths and its
+/// full moons (reference: the mCal Views hub "Buddhist Lent").
+class LentViewScreen extends StatefulWidget {
+  const LentViewScreen({super.key});
+
+  @override
+  State<LentViewScreen> createState() => _LentViewScreenState();
+}
+
+class _LentViewScreenState extends State<LentViewScreen> {
+  late int _year;
+
+  @override
+  void initState() {
+    super.initState();
+    _year = LiveClock.now().year;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = themeById(settings.themeId);
+    final my = settings.isMyanmar;
+    final lent = lentPeriod(_year);
+    final days = lent.end.difference(lent.start).inDays + 1;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(my ? 'ဝါတွင်း $_year' : 'Buddhist Lent $_year'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            tooltip: my ? 'ရှေ့နှစ်' : 'Previous year',
+            onPressed: () => setState(() => _year -= 1),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            tooltip: my ? 'နောက်နှစ်' : 'Next year',
+            onPressed: () => setState(() => _year += 1),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  my ? 'ဝါတွင်း ကာလ' : 'Lent season',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  my
+                      ? '${formatWestern(lent.start)} မှ ${formatWestern(lent.end)} အထိ | $days ရက်'
+                      : '${formatWestern(lent.start)} – ${formatWestern(lent.end)} | $days days',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: theme.onSurface.withValues(alpha: 0.85),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  my
+                      ? 'ဝါဆို လပြည့် မှ သီတင်းကျွတ် လပြည့် အထိ'
+                      : 'From the Waso full moon to the Thadingyut full moon',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: theme.onSurface.withValues(alpha: 0.75),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _lentSection(
+            context,
+            theme,
+            my ? 'ဥပုသ် နေ့များ (${lent.sabbaths.length})' : 'Sabbath days (${lent.sabbaths.length})',
+            lent.sabbaths,
+            my,
+          ),
+          const SizedBox(height: 12),
+          _lentSection(
+            context,
+            theme,
+            my ? 'လပြည့် နေ့များ (${lent.fullMoons.length})' : 'Full moons (${lent.fullMoons.length})',
+            lent.fullMoons,
+            my,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lentSection(
+    BuildContext context,
+    CalendarTheme theme,
+    String title,
+    List<DateTime> dates,
+    bool my,
+  ) {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          ...dates.map((d) {
+            final day = CalendarService.dayFor(d);
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: CircleAvatar(
+                radius: 16,
+                backgroundColor: theme.accent,
+                child: Text(
+                  '${d.day}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: textOn(theme.accent),
+                  ),
+                ),
+              ),
+              title: Text(
+                formatWestern(d),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                day.formattedMyanmar.isNotEmpty
+                    ? day.formattedMyanmar
+                    : '${day.myanmarYear} ${myanmarMonthNamesMy[day.myanmarMonth - 1]} ${day.myanmarDay} ရက်',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: theme.onSurface.withValues(alpha: 0.85),
+                ),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DayDetailScreen(date: d),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }

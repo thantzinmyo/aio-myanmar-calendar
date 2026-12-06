@@ -3,12 +3,18 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:myanmar_calendar_dart/ai.dart';
+import 'package:myanmar_calendar_dart/myanmar_calendar_dart.dart'
+    hide Holiday;
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/holidays.dart';
 import '../models/calendar_event.dart';
 import '../models/day_note.dart';
 import '../services/calendar_service.dart';
+import '../services/day_types.dart';
 import '../services/event_service.dart';
 import '../services/notes_service.dart';
 import '../services/platform_file.dart';
@@ -165,6 +171,30 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
     }
   }
 
+  /// AI Horoscope Prompt: copies a ready-made prompt for this day
+  /// (nakhat, mahabote, astro days, naga head) built by the engine's
+  /// AIPromptService, in the current UI language.
+  Future<void> _copyAiPrompt(BuildContext context, bool my) async {
+    final complete = MyanmarCalendar.getCompleteDateFor(
+      widget.date.year,
+      widget.date.month,
+      widget.date.day,
+    );
+    final prompt = AIPromptService.generatePrompt(
+      complete,
+      language: my ? Language.myanmar : Language.english,
+    );
+    await Clipboard.setData(ClipboardData(text: prompt));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          my ? 'AI prompt ကို ကူးယူပြီးပါပြီ' : 'AI prompt copied',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
@@ -248,14 +278,79 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
               if (day.isSabbath)
                 Chip(label: Text(my ? 'ဥပုသ် နေ့' : 'Sabbath day')),
               const SizedBox(height: 8),
-              _row(my ? 'ရက်ရာဇာ' : 'Yatyaza', day.yatyaza.isEmpty ? '—' : day.yatyaza),
-              _row(my ? 'ပြဿဒါး' : 'Pyathada', day.pyathada.isEmpty ? '—' : day.pyathada),
-              _row(my ? 'နက္ခတ်' : 'Nakhat', day.nakhat.isEmpty ? '—' : day.nakhat),
+              // Values come from the engine as English keys ('Yatyaza',
+              // 'Afternoon Pyathada', 'Human', 'Bhadrapaha'); the Burmese
+              // UI shows the engine's own Burmese translation instead.
+              _row(my ? 'ရက်ရာဇာ' : 'Yatyaza',
+                  _dayTypeValue(day.yatyaza, my)),
+              _row(my ? 'ပြဿဒါး' : 'Pyathada',
+                  _dayTypeValue(day.pyathada, my)),
+              _row(my ? 'နက္ခတ်' : 'Nakhat',
+                  _dayTypeValue(day.nakhat, my)),
               if (day.yearName.isNotEmpty)
-                _row(my ? 'နှစ်အမည်' : 'Year name', day.yearName),
+                _row(my ? 'နှစ်အမည်' : 'Year name',
+                    _dayTypeValue(day.yearName, my)),
               const SizedBox(height: 12),
               _nagahle(theme, my),
             ],
+          ),
+          // AI Horoscope Prompt: one tap copies a ready-made prompt
+          // for this day (see reference row: purple sparkle icon,
+          // title + subtitle + chevron).
+          GlassCard(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: InkWell(
+              onTap: () => _copyAiPrompt(context, my),
+              borderRadius: BorderRadius.circular(22),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7C5CF6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          my ? 'AI ဗေဒင် Prompt' : 'AI Horoscope Prompt',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          my
+                              ? 'ဒီနေ့အတွက် အဆင်သင့် prompt ကို ကူးယူပါ'
+                              : 'Copy a ready-made prompt for this day',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color:
+                                theme.onSurface.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.onSurface.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+            ),
           ),
           if (holidays.isNotEmpty)
             _card(
@@ -311,6 +406,12 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
                                     .withValues(alpha: 0.85),
                               ),
                             ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.share),
+                              tooltip:
+                                  my ? 'မျှဝေရန်' : 'Share',
+                              onPressed: () => _shareEvent(e),
+                            ),
                           ))
                       .toList(),
                 ),
@@ -319,6 +420,22 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Share one event as plain text through the system share sheet
+  /// (share_plus — already a dependency, used by the Studio export).
+  Future<void> _shareEvent(CalendarEvent e) async {
+    final lines = <String>[e.title];
+    final d = widget.date;
+    lines.add('${d.day}/${d.month}/${d.year}');
+    if (e.location != null && e.location!.isNotEmpty) {
+      lines.add(e.location!);
+    }
+    if (e.notes != null && e.notes!.isNotEmpty) {
+      lines.add(e.notes!);
+    }
+    lines.add('— AIO Myanmar Calendar');
+    await Share.share(lines.join('\n'));
   }
 
   Widget _card(BuildContext context, CalendarTheme theme,
@@ -354,6 +471,14 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Display value for one engine day-type string: '—' when empty,
+  /// the engine's Burmese translation in the Burmese UI, the raw
+  /// English value in the English UI.
+  String _dayTypeValue(String value, bool my) {
+    if (value.isEmpty) return '—';
+    return my ? burmeseDayType(value) : value;
   }
 
   String _moonMy(String phase, bool my) {

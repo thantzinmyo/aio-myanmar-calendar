@@ -6,8 +6,10 @@ import '../data/holidays.dart';
 import '../services/notification_service.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
+import '../utils/date_utils.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
+import 'day_detail_screen.dart';
 
 /// Holidays: searchable, filterable, with details.
 class HolidaysScreen extends StatefulWidget {
@@ -84,6 +86,9 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          // Long weekends of this year (shown on the unfiltered view).
+          if (_query.isEmpty && _filter == null)
+            _longWeekendsSection(context, theme, my, now.year),
           Expanded(
             child: ListView.builder(
               itemCount: list.length,
@@ -215,6 +220,90 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
     );
   }
 
+  /// Long weekends of [year] as a horizontal strip: each card shows
+  /// the span, the day count and the holiday names; tap opens the
+  /// first day in Day Detail.
+  Widget _longWeekendsSection(
+    BuildContext context,
+    CalendarTheme theme,
+    bool my,
+    int year,
+  ) {
+    final weekends = longWeekends(year);
+    if (weekends.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: Text(
+            my ? 'ပိတ်ရက်ရှည်' : 'Long weekends',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+        ),
+        SizedBox(
+          height: 110,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: weekends.length,
+            itemBuilder: (_, i) {
+              final w = weekends[i];
+              final names = w.holidays
+                  .map((h) => my ? h.nameMy : h.nameEn)
+                  .join(' | ');
+              return GlassCard(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DayDetailScreen(date: w.start),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: 200,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${formatWestern(w.start)} – ${formatWestern(w.end)}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          my ? '${w.days} ရက်' : '${w.days} days',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: theme.holidayColor,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          names,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color:
+                                theme.onSurface.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -247,22 +336,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
 /// Year) — their date is announced annually and must never be guessed.
 /// The old code fell back to 1/1 of next year, which displayed a fake
 /// date; callers must handle the `null` case explicitly.
-DateTime? nextOccurrence(Holiday h, DateTime now) {
-  if (h.isVariableDate) return null;
-  if (h.westernMonth != null && h.westernDay != null) {
-    var d = DateTime(now.year, h.westernMonth!, h.westernDay!);
-    if (d.isBefore(DateTime(now.year, now.month, now.day))) {
-      d = DateTime(now.year + 1, h.westernMonth!, h.westernDay!);
-    }
-    return d;
-  }
-  // Myanmar-date holidays: scan forward for the match.
-  for (var i = 0; i < 400; i++) {
-    final d = DateTime(now.year, now.month, now.day).add(Duration(days: i));
-    if (holidaysOnWestern(d).any((x) => x.id == h.id)) return d;
-  }
-  return DateTime(now.year + 1, 1, 1);
-}
+DateTime? nextOccurrence(Holiday h, DateTime now) => holidayNextDate(h, now);
 
 /// Holidays sorted upcoming-first; variable-date holidays sort last
 /// (after every dated holiday), in their original order.

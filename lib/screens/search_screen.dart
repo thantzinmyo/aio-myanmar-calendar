@@ -111,8 +111,8 @@ class _SearchScreenState extends State<SearchScreen> {
               child: GlassEmptyState(
                 icon: Icons.search,
                 text: my
-                    ? 'Event, မှတ်စု, ကုသိုလ် မှတ်တမ်းတွေထဲက ရှာနိုင်ပါတယ် — ဥပမာ "ဆွမ်း"'
-                    : 'Search across your events, notes and merit diary — e.g. "alms".',
+                    ? 'Event, မှတ်စု, ကုသိုလ် မှတ်တမ်း၊ ပိတ်ရက်တွေထဲက ရှာနိုင်ပါတယ် — ဥပမာ "ဆွမ်း"'
+                    : 'Search across your events, notes, merit diary and holidays — e.g. "alms".',
               ),
             ),
           ] else if (_results.isEmpty) ...[
@@ -163,6 +163,9 @@ class _SearchScreenState extends State<SearchScreen> {
       case SearchResultType.merit:
         badge = my ? 'ကုသိုလ်' : 'Merit';
         badgeIcon = Icons.volunteer_activism;
+      case SearchResultType.holiday:
+        badge = my ? 'ပိတ်ရက်' : 'Holiday';
+        badgeIcon = Icons.celebration;
     }
     final MyanmarDay day = CalendarService.dayFor(result.date);
     final String myanmarDate = day.formattedMyanmar.isNotEmpty

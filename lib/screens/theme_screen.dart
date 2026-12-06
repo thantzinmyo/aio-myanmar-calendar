@@ -11,8 +11,9 @@ import '../widgets/live_clock.dart';
 ///
 /// Live preview at the top — hero strip, a sample month-grid row and a
 /// sample button — re-rendered in the tapped theme immediately (the
-/// screen watches [AppSettings], so [setTheme] rebuilds it), then the
-/// theme-mode control and all 14 themes as selectable cards.
+/// screen watches [AppSettings], so [setPalette] rebuilds it), then the
+/// theme-mode control and the 5 palettes as selectable cards. Each card
+/// shows its palette in the currently active light/dark variant.
 ///
 /// Contrast rules used here (see test/contrast_test.dart):
 /// * text on a theme's own surface uses that theme's [CalendarTheme.onSurface];
@@ -81,13 +82,24 @@ class ThemeScreen extends StatelessWidget {
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
               childAspectRatio: 1.55,
-              children: allCalendarThemes.map((t) {
-                final selected = t.id == settings.themeId;
+              children: paletteIds.map((palette) {
+                // The card shows the palette in the variant the
+                // current mode resolves to (light / dark / system).
+                final variant = themeById(
+                  resolveThemeId(
+                    palette,
+                    mode: settings.themeMode,
+                    platformDark:
+                        MediaQuery.platformBrightnessOf(context) ==
+                        Brightness.dark,
+                  ),
+                );
+                final selected = paletteOf(settings.themeId) == palette;
                 return _ThemeCard(
-                  theme: t,
+                  theme: variant,
                   selected: selected,
                   my: my,
-                  onTap: () => settings.setTheme(t.id),
+                  onTap: () => settings.setPalette(palette),
                 );
               }).toList(),
             ),

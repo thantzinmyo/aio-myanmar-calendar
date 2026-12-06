@@ -592,7 +592,7 @@ class _CountdownPreview extends StatelessWidget {
                   ),
                   if (n != null)
                     Text(
-                      '${n.date.day}/${n.date.month}/${n.date.year} · ${my ? '${n.inDays} ရက် လိုပါသေးတယ်' : 'in ${n.inDays} days'}',
+                      '${n.date.day}/${n.date.month}/${n.date.year} | ${my ? '${n.inDays} ရက် လိုပါသေးတယ်' : 'in ${n.inDays} days'}',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: t.onSurface.withValues(alpha: 0.85),

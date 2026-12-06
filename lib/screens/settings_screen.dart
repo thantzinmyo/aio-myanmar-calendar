@@ -20,6 +20,8 @@ import '../widgets/glass_card.dart';
 import '../widgets/update_dialog.dart';
 import 'about_screen.dart';
 import 'calendar_config_screen.dart';
+import 'display_prefs_screen.dart';
+import 'privacy_screen.dart';
 import 'studio_screen.dart';
 import 'theme_screen.dart';
 import 'whats_new_screen.dart';
@@ -185,6 +187,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Divider(),
             _header(my ? 'ပြသမှု' : 'Display Preferences'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.visibility),
+              title: Text(
+                my ? 'ပြသမှု ရွေးချယ်စရာများ' : 'Display Preferences',
+              ),
+              subtitle: Text(
+                my
+                    ? 'ပိတ်ရက်၊ ဥပုသ်၊ နက္ခတ်၊ ရက်စွဲများ ပြမပြကို ရွေးရန်'
+                    : 'Choose what the grid shows: holidays, Sabbath, astrology, dates',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DisplayPrefsScreen(),
+                ),
+              ),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(my ? 'ဖတ်ရလွယ်သော စာလုံး' : 'Easy reading'),
@@ -576,6 +596,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _section(my ? 'အကြောင်း' : 'About', [
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.privacy_tip),
+              title: Text(
+                my ? 'ကိုယ်ရေးကိုယ်တာ နှင့် ဒေတာ' : 'Privacy & Data',
+              ),
+              subtitle: Text(
+                my
+                    ? 'သိမ်းထားသော ဒေတာ၊ Backup နှင့် ဒေတာ ဖျက်ခြင်း'
+                    : 'Stored data, backup and delete-all',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PrivacyScreen(),
+                ),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info),
               title: Text(my ? 'AIO HUB PSM အကြောင်း' : 'About AIO HUB PSM'),
               subtitle: Text(
@@ -617,7 +655,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.1.5+7',
+                applicationVersion: '1.2.0+1',
               ),
             ),
           ]),
@@ -648,7 +686,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.1.5+7 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.2.0+1 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),

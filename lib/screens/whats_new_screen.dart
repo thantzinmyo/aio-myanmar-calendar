@@ -24,6 +24,18 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.2.0',
+    date: 'December 2026',
+    headline: 'ရက်ရာဇာ၊ ပြဿဒါး၊ ဥပုသ်နေ့၊ ပိတ်ရက် — Today ကဒ်နဲ့ Grid မှာ အသေးစိတ်ပြပြီ။',
+    points: <String>[
+      'Today ကဒ်မှာ ဒီနေ့ ရက်ရာဇာ၊ ပြဿဒါး၊ ဥပုသ်နေ့၊ ပိတ်ရက် ဖြစ်မဖြစ် ပြပေးပြီ — လပြည့်နေ့အထိ ရက်အစား။',
+      'ပြက္ခဒိန်မှာ English ဂဏန်းတွေ ကြီးကြီးနဲ့၊ လဆန်း/လဆုတ် ရက်စွဲနဲ့ ရက်အမျိုးအစား အမှတ်အသားတွေ ပါပြီ။',
+      'Day Detail မှာ လ နှင့် နက္ခတ် ကဒ် အသစ် — လအခြေအနေ၊ နောက်လပြည့်/လကွယ်/ဥပုသ်၊ ရက်ရာဇာ၊ ပြဿဒါး၊ နက္ခတ်၊ နဂါးခေါင်း — အကုန် မြန်မာလို။',
+      'Theme ၅ ခု (အနီ၊ အပြာ၊ ကျောက်စိမ်း၊ သင်္ကြန်၊ ရွှေရောင်) — တစ်ခုချင်းစီ အလင်း / အမှောင် / စနစ် နဲ့ တွဲသုံးလို့ရပြီ။',
+      'အသစ်များ — နှစ်အလိုက် ကြည့်ရှုခြင်း၊ ဝါတွင်း၊ လူများ (မွေးနေ့နဲ့ မွေးနံ)၊ ပိတ်ရက်ရှည်၊ တရားထိုင်ချိန်၊ Privacy & Data — အားလုံး မြန်မာလို။',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.1.5',
     date: 'December 2026',
     headline: 'Updates install directly — no more uninstall first.',
@@ -87,7 +99,7 @@ const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
     headline: 'First release — the whole calendar, offline.',
     points: <String>[
       'Myanmar and Western dates side by side, with moon phase, Sabbath days and astrology for every day.',
-      'Soft Glass look with 14 themes, plus Light, Dark and System theme modes.',
+      'Five colour themes — Red, Blue, Jade, Thingyan and AIO Gold — each in Light and Dark, plus System mode.',
       'Home-screen widgets: Today, Moon, Week and Countdown.',
       'Holiday, Sabbath and full-moon reminders, with your own reminder times.',
       'Your own events, day notes and a merit diary — all stored on your phone, nothing uploaded.',

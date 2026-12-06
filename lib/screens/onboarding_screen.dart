@@ -69,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           const SizedBox(height: 16),
           if (_step == 0) _languageStep(settings, my),
-          if (_step == 1) _lookStep(settings, my),
+          if (_step == 1) _lookStep(context, settings, my),
           if (_step == 2) _privacyStep(settings, my),
           if (_step == 3) _remindersStep(settings, my),
           if (_isSummary) _summaryStep(settings, my),
@@ -191,7 +191,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   // -------------------------------------------------------------- Step 2: look
-  Widget _lookStep(AppSettings settings, bool my) {
+  Widget _lookStep(BuildContext context, AppSettings settings, bool my) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -238,13 +238,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             crossAxisSpacing: 8,
             childAspectRatio: 2.6,
           ),
-          itemCount: allCalendarThemes.length,
+          itemCount: paletteIds.length,
           itemBuilder: (_, i) {
-            final t = allCalendarThemes[i];
-            final selected = t.id == settings.themeId;
+            final palette = paletteIds[i];
+            // The tile shows the palette in the variant the current
+            // mode resolves to (light / dark / system).
+            final t = themeById(
+              resolveThemeId(
+                palette,
+                mode: settings.themeMode,
+                platformDark:
+                    MediaQuery.platformBrightnessOf(context) ==
+                    Brightness.dark,
+              ),
+            );
+            final selected = paletteOf(settings.themeId) == palette;
             return GestureDetector(
-              key: Key('onboarding_theme_${t.id}'),
-              onTap: () => settings.setTheme(t.id),
+              key: Key('onboarding_theme_$palette'),
+              onTap: () => settings.setPalette(palette),
               child: Container(
                 decoration: BoxDecoration(
                   color: t.surface,
@@ -281,13 +292,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             );
           },
-        ),
-        const SizedBox(height: 8),
-        Text(
-          my
-              ? 'နောက်ထပ် theme များကို Settings မှာ ရှာနိုင်ပါတယ်။'
-              : 'More themes are available in Settings.',
-          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         _continueButton(settings, my),
       ],

@@ -7,6 +7,7 @@ import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
 import '../widgets/glass_card.dart';
 import '../utils/date_utils.dart';
+import 'meditation_screen.dart';
 
 /// Merit diary: local-only log of donations, precepts and meditation.
 /// List + add/edit/delete, with a monthly summary header.
@@ -54,6 +55,28 @@ class _MeritScreenState extends State<MeritScreen> {
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
+                GlassCard(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.self_improvement),
+                    title: Text(
+                      my ? 'တရားထိုင်ချိန်' : 'Meditation timer',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      my
+                          ? 'ကြာချိန် ရွေးပြီး တရားထိုင်ပါ — ပြီးဆုံးပါက ကုသိုလ် မှတ်တမ်းတွင် သိမ်းမည်'
+                          : 'Pick a duration and meditate — minutes are saved when it finishes',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MeditationScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                 if (_summary != null)
                   GlassCard(
                     color: theme.primary,

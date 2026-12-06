@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../data/holidays.dart';
 import '../layouts/grid_layouts.dart';
 import '../services/calendar_service.dart';
+import '../services/day_types.dart';
 import '../services/event_service.dart';
 import '../services/install_service.dart';
 import '../services/notes_service.dart';
@@ -219,6 +220,11 @@ class _HomeScreenState extends State<HomeScreen> {
             eventDays: _eventDays.toSet(),
             holidayDays: holidayDays,
             selectedDay: _selected,
+            showHolidays: settings.showHolidays,
+            showSabbath: settings.showSabbath,
+            showAstrology: settings.showAstrology,
+            showWesternDates: settings.showWesternDates,
+            showMyanmarDates: settings.showMyanmarDates,
             onDayTap: (d) {
               setState(() => _selected = d);
               Navigator.of(context).push(
@@ -243,17 +249,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _legend(theme, my),
+          _legend(theme, my, settings),
         ],
       ),
     );
   }
 
   Widget _todayHero(CalendarTheme theme, MyanmarDay today, bool my) {
-    final nextFull = CalendarService.nextFullMoon(LiveClock.now());
-    final fullIn = nextFull == null
-        ? null
-        : nextFull.difference(LiveClock.now()).inDays;
     // Hero fill differs by theme (frosted gold for glass, solid primary
     // otherwise) — hero text must be readable on BOTH. Hardcoded dark
     // text was unreadable on 7/14 themes (dark primaries: Royal 1.47,
@@ -261,6 +263,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final heroFill =
         theme.isGlass ? const Color(0xFFD4AF37) : theme.primary;
     final heroText = textOn(heroFill);
+    final todayHoliday = today.holidays.isNotEmpty ||
+        holidaysOnWestern(LiveClock.now()).isNotEmpty;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -306,33 +310,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        if (today.isSabbath)
-          Chip(
-            // Inverted pill: hero-text fill with hero-fill label, so the
-            // Sabbath badge is readable on every theme (the default chip
-            // background is dark in dark themes, where dark text vanished).
-            backgroundColor: heroText,
-            label: Text(
-              my ? 'ဥပုသ် နေ့' : 'Sabbath day',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: heroFill,
-              ),
-            ),
-          ),
-        if (fullIn != null)
-          Text(
-            my
-                ? 'လပြည့်နေ့အထိ $fullIn ရက် လိုပါသေးတယ်'
-                : '$fullIn days to full moon',
-            style: TextStyle(
-              color: heroText,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+        const SizedBox(height: 8),
+        // Day-type pills replace the old "days to full moon" line:
+        // one filled pill per type that applies today (colour-coded,
+        // textOn() text), or a single outline pill on ordinary days.
+        DayTypePills(
+          theme: theme,
+          day: today,
+          isHoliday: todayHoliday,
+          heroText: heroText,
+          my: my,
+        ),
       ],
     );
-    // Soft Glass: frosted gold-tinted hero; other themes: solid gold card.
+    // Glass is the design language on every palette: frosted hero
+    // on all themes (see app_themes.dart).
     if (theme.isGlass) {
       return GlassCard(
         color: heroFill,
@@ -350,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// One-tap PWA install button (web only, shown only while Chrome
   /// holds a deferred install prompt). Gold fill + readable text, the
-  /// same treatment as the hero card, so it fits the Soft Glass look.
+  /// same treatment as the hero card, so it fits the glass look.
   Widget _installButton(CalendarTheme theme, bool my) {
     final fill = theme.primary;
     final fg = textOn(fill);
@@ -429,11 +421,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _legend(CalendarTheme theme, bool my) {
-    Widget dot(Color c, String label) => Row(
+  Widget _legend(CalendarTheme theme, bool my, AppSettings settings) {
+    Widget marker(Color c, String label, {bool square = false}) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: c,
+                shape: square ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius: square ? BorderRadius.circular(2) : null,
+              ),
+            ),
             const SizedBox(width: 4),
             Text(
               label,
@@ -449,10 +449,22 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(12),
       child: Wrap(
         spacing: 16,
-      children: [
-        dot(theme.sabbathColor, my ? 'ဥပုသ်' : 'Sabbath'),
-        dot(theme.holidayColor, my ? 'ပိတ်ရက်' : 'Holiday'),
-        dot(theme.accent, my ? 'အဖြစ်အပျက်' : 'Event'),
+        runSpacing: 8,
+        children: [
+          // Legend order matches the grid markers: Yatyaza and Pyathada
+          // are squares, Sabbath / Holiday / Event are circles.
+          // Hidden items drop out of the legend with their markers.
+          if (settings.showAstrology)
+            marker(theme.yatyazaColor, my ? 'ရက်ရာဇာ' : 'Yatyaza',
+                square: true),
+          if (settings.showAstrology)
+            marker(theme.pyathadaColor, my ? 'ပြဿဒါး' : 'Pyathada',
+                square: true),
+          if (settings.showSabbath)
+            marker(theme.sabbathColor, my ? 'ဥပုသ်' : 'Sabbath'),
+          if (settings.showHolidays)
+            marker(theme.holidayColor, my ? 'ပိတ်ရက်' : 'Holiday'),
+          marker(theme.accent, my ? 'အဖြစ်အပျက်' : 'Event'),
         ],
       ),
     );
@@ -481,5 +493,101 @@ class _HomeScreenState extends State<HomeScreen> {
       'ဇူလိုင်', 'သြဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ',
     ];
     return my ? myNames[m - 1] : en[m - 1];
+  }
+}
+
+/// Today's day-type pills for the hero card: one filled pill per type
+/// that applies today — ရက်ရာဇာ, ပြဿဒါး, ဥပုသ်, ပိတ်ရက် — each in
+/// its type colour with textOn() text (contrast >= 4.5, locked in
+/// tests). The Pyathada pill shows the specific value: plain ပြဿဒါး
+/// or မွန်းလွဲ ပြဿဒါး for an afternoon Pyathada. When no type
+/// applies, a single outline "သာမန်နေ့" pill shows instead, so the
+/// card never has an empty gap. Labels are Burmese in the Burmese UI;
+/// the English UI keeps the engine's English values.
+class DayTypePills extends StatelessWidget {
+  final CalendarTheme theme;
+  final MyanmarDay day;
+  final bool isHoliday;
+  final Color heroText;
+  final bool my;
+
+  const DayTypePills({
+    super.key,
+    required this.theme,
+    required this.day,
+    required this.isHoliday,
+    required this.heroText,
+    required this.my,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pills = <Widget>[];
+    if (hasYatyazaDay(day)) {
+      pills.add(_filled(
+        theme.yatyazaColor,
+        my ? 'ရက်ရာဇာ' : 'Yatyaza',
+      ));
+    }
+    if (hasPyathadaDay(day)) {
+      pills.add(_filled(
+        theme.pyathadaColor,
+        my ? burmeseDayType(day.pyathada) : day.pyathada,
+      ));
+    }
+    if (day.isSabbath) {
+      pills.add(_filled(
+        theme.sabbathColor,
+        my ? 'ဥပုသ်' : 'Sabbath',
+      ));
+    }
+    if (isHoliday) {
+      pills.add(_filled(
+        theme.holidayColor,
+        my ? 'ပိတ်ရက်' : 'Holiday',
+      ));
+    }
+    if (pills.isEmpty) {
+      pills.add(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            border: Border.all(color: heroText),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            my ? 'သာမန်နေ့' : 'Ordinary day',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: heroText,
+            ),
+          ),
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: pills,
+    );
+  }
+
+  Widget _filled(Color fill, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: textOn(fill),
+        ),
+      ),
+    );
   }
 }
