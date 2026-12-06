@@ -24,6 +24,14 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.2.1',
+    date: 'December 2026',
+    headline: '1.2.0 ကို install လုပ်လို့မရတဲ့ ပြဿနာ ပြင်ဆင်ခြင်း။',
+    points: <String>[
+      '1.1.5 ကနေ update လုပ်လို့မရဘဲ install မရတာကို ပြင်လိုက်ပြီ — အခု တစ်ခါတည်း update လုပ်လို့ရပါပြီ။',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.2.0',
     date: 'December 2026',
     headline: 'ရက်ရာဇာ၊ ပြဿဒါး၊ ဥပုသ်နေ့၊ ပိတ်ရက် — Today ကဒ်နဲ့ Grid မှာ အသေးစိတ်ပြပြီ။',
