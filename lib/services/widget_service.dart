@@ -99,7 +99,7 @@ class WidgetService {
   ///
   /// Reads the stored `theme_id` (the same key AppSettings persists in
   /// settings_service.dart) and looks the theme up with [themeById]
-  /// (unknown ids fall back to Soft Glass). Never throws: a theme
+  /// (unknown ids fall back to AIO Gold). Never throws: a theme
   /// change must never crash the app, and tests call this with mock
   /// prefs / no platform channel. On web this is a no-op.
   ///
@@ -110,7 +110,7 @@ class WidgetService {
     if (kIsWeb) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final theme = themeById(prefs.getString('theme_id') ?? 'soft_glass');
+      final theme = themeById(prefs.getString('theme_id') ?? 'aio_gold');
       final colours = themeColourMap(theme);
       for (final entry in colours.entries) {
         await HomeWidget.saveWidgetData<int>(entry.key, entry.value);

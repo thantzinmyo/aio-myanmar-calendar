@@ -24,7 +24,7 @@ const String kFallbackRepo = 'thantzinmyo/aio-myanmar-calendar';
 
 /// The version this build reports when checking for updates.
 /// Bump together with pubspec.yaml on every release.
-const String kAppVersion = '1.1.5';
+const String kAppVersion = '1.2.0';
 
 /// The build number this build reports when checking for updates.
 /// Bump together with pubspec.yaml on every release.

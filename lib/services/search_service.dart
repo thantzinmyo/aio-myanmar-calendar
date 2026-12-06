@@ -6,6 +6,7 @@
 // [SearchService] loads the three stores and matches in memory. No new
 // storage, no new dependencies.
 
+import '../data/holidays.dart';
 import '../models/calendar_event.dart';
 import '../models/day_note.dart';
 import '../models/merit_entry.dart';
@@ -14,7 +15,7 @@ import 'merit_service.dart';
 import 'notes_service.dart';
 
 /// What kind of entry a search result came from.
-enum SearchResultType { event, note, merit }
+enum SearchResultType { event, note, merit, holiday }
 
 /// One search hit: the entry's type, its calendar day, a headline and
 /// the matched text as a snippet. Tapping it opens Day Detail for [date].
@@ -64,6 +65,8 @@ List<SearchResult> matchSearch({
   required List<CalendarEvent> events,
   required List<DayNote> notes,
   required List<MeritEntry> merits,
+  List<Holiday> holidays = const [],
+  DateTime? now,
   required String query,
 }) {
   final String q = query.trim();
@@ -122,6 +125,27 @@ List<SearchResult> matchSearch({
     ));
   }
 
+  // Holidays: match the Burmese name (substring) or the English name
+  // (case-insensitive). Variable-date holidays are skipped — they have
+  // no fixed date to open, and pointing at today would be a fake date.
+  final reference = now ?? DateTime.now();
+  final qLower = q.toLowerCase();
+  for (final Holiday h in holidays) {
+    if (h.isVariableDate) continue;
+    if (!h.nameMy.contains(q) &&
+        !h.nameEn.toLowerCase().contains(qLower)) {
+      continue;
+    }
+    final next = holidayNextDate(h, reference);
+    if (next == null) continue;
+    results.add(SearchResult(
+      type: SearchResultType.holiday,
+      date: next,
+      title: h.nameMy,
+      snippet: h.nameEn,
+    ));
+  }
+
   // Newest first; same-day hits keep event < note < merit order.
   results.sort((SearchResult a, SearchResult b) {
     final int byDate = b.date.compareTo(a.date);
@@ -145,6 +169,8 @@ class SearchService {
       events: events,
       notes: notes,
       merits: merits,
+      holidays: allHolidays,
+      now: DateTime.now(),
       query: q,
     );
   }

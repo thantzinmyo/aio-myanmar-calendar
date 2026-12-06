@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../themes/app_themes.dart';
 import 'widget_service.dart';
 
 /// Persisted user preferences. No account, no backend — everything local.
@@ -32,14 +34,23 @@ class AppSettings extends ChangeNotifier {
   static const _kSabbathReminderHour = 'rem_sabbath_hour';
   static const _kSabbathReminderMinute = 'rem_sabbath_min';
   static const _kMoonReminder = 'rem_moon';
+  // Display preferences (reference: the mCal Display Preferences
+  // screen). All ON by default, so existing screens look unchanged.
+  static const _kShowHolidays = 'show_holidays';
+  static const _kShowSabbath = 'show_sabbath';
+  static const _kShowAstrology = 'show_astrology';
+  static const _kShowWesternDates = 'show_western_dates';
+  static const _kShowMyanmarDates = 'show_myanmar_dates';
 
   /// Font-size scale bounds and presets (Small / Normal / Large / XL).
   static const double minFontScale = 0.85;
   static const double maxFontScale = 1.30;
   static const List<double> fontScalePresets = [0.9, 1.0, 1.15, 1.30];
 
-  // Soft Glass is the default theme (Alexander, 2026-12-02).
-  String themeId = 'soft_glass';
+  // AIO Gold is the default theme (Alexander, 2026-12-07: five
+  // palettes, Gold default in System mode). The stored id is always a
+  // resolved light/dark variant, never a bare palette id.
+  String themeId = 'aio_gold';
   String layoutId = 'almanac';
   // Theme mode: 'light' | 'dark' | 'system' (follow the device).
   // Fresh installs default to 'system'; older installs migrate from the
@@ -70,13 +81,19 @@ class AppSettings extends ChangeNotifier {
   int sabbathReminderHour = 7;
   int sabbathReminderMinute = 0;
   bool moonReminderEnabled = false;
+  // Display preferences: what the month grid and legend show.
+  bool showHolidays = true;
+  bool showSabbath = true;
+  bool showAstrology = true;
+  bool showWesternDates = true;
+  bool showMyanmarDates = true;
 
   SharedPreferences? _prefs;
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     final p = _prefs!;
-    themeId = p.getString(_kThemeId) ?? 'soft_glass';
+    themeId = p.getString(_kThemeId) ?? 'aio_gold';
     layoutId = p.getString(_kLayoutId) ?? 'almanac';
     // Migrate the old dark_mode bool once; afterwards theme_mode rules.
     final storedMode = p.getString(_kThemeMode);
@@ -86,6 +103,15 @@ class AppSettings extends ChangeNotifier {
       final oldDark = p.getBool(_kDarkMode);
       themeMode = oldDark == null ? 'system' : (oldDark ? 'dark' : 'light');
     }
+    // The stored theme id is always a resolved variant: re-resolve it
+    // through palette + mode so a fresh install (AIO Gold + system)
+    // follows the phone, and a stored id from a removed palette
+    // (Soft Glass, Ruby, Sapphire, ...) lands on its replacement.
+    themeId = resolveThemeId(
+      paletteOf(themeId),
+      mode: themeMode,
+      platformDark: _platformDark(),
+    );
     usageStats = p.getBool(_kUsageStats) ?? false;
     crashReports = p.getBool(_kCrashReports) ?? false;
     easyReading = p.getBool(_kEasyReading) ?? false;
@@ -106,6 +132,11 @@ class AppSettings extends ChangeNotifier {
     sabbathReminderHour = p.getInt(_kSabbathReminderHour) ?? 7;
     sabbathReminderMinute = p.getInt(_kSabbathReminderMinute) ?? 0;
     moonReminderEnabled = p.getBool(_kMoonReminder) ?? false;
+    showHolidays = p.getBool(_kShowHolidays) ?? true;
+    showSabbath = p.getBool(_kShowSabbath) ?? true;
+    showAstrology = p.getBool(_kShowAstrology) ?? true;
+    showWesternDates = p.getBool(_kShowWesternDates) ?? true;
+    showMyanmarDates = p.getBool(_kShowMyanmarDates) ?? true;
     notifyListeners();
   }
 
@@ -128,6 +159,33 @@ class AppSettings extends ChangeNotifier {
     unawaited(WidgetService.syncThemeColours());
   }
 
+  /// Pick one of the five palettes; the stored theme id becomes that
+  /// palette's variant for the current mode (light / dark / system).
+  Future<void> setPalette(String palette) async {
+    await setTheme(
+      resolveThemeId(
+        paletteOf(palette),
+        mode: themeMode,
+        platformDark: _platformDark(),
+      ),
+    );
+  }
+
+  /// Re-resolve the current palette's variant for the current mode.
+  /// Used when the phone's brightness changes while mode is 'system'.
+  Future<void> reResolveTheme() async {
+    final resolved = resolveThemeId(
+      paletteOf(themeId),
+      mode: themeMode,
+      platformDark: _platformDark(),
+    );
+    if (resolved != themeId) await setTheme(resolved);
+  }
+
+  bool _platformDark() =>
+      ui.PlatformDispatcher.instance.platformBrightness ==
+      ui.Brightness.dark;
+
   Future<void> setLayout(String id) async {
     layoutId = id;
     await _save(_kLayoutId, id);
@@ -145,6 +203,15 @@ class AppSettings extends ChangeNotifier {
   Future<void> setThemeMode(String v) async {
     themeMode = (v == 'light' || v == 'dark') ? v : 'system';
     await _save(_kThemeMode, themeMode);
+    // A mode change re-resolves the palette's variant (light <-> dark),
+    // so the stored theme id always matches the mode.
+    await setTheme(
+      resolveThemeId(
+        paletteOf(themeId),
+        mode: themeMode,
+        platformDark: _platformDark(),
+      ),
+    );
     // Theme mode changes the resolved palette, so the widget colours
     // may change too — same fire-and-forget sync as setTheme.
     unawaited(WidgetService.syncThemeColours());
@@ -170,11 +237,38 @@ class AppSettings extends ChangeNotifier {
     await _save(_kPreferShanYear, v);
   }
 
+  /// Display preferences (month grid + legend). Each setter persists
+  /// the flag and notifies listeners so the grid redraws at once.
+  Future<void> setShowHolidays(bool v) async {
+    showHolidays = v;
+    await _save(_kShowHolidays, v);
+  }
+
+  Future<void> setShowSabbath(bool v) async {
+    showSabbath = v;
+    await _save(_kShowSabbath, v);
+  }
+
+  Future<void> setShowAstrology(bool v) async {
+    showAstrology = v;
+    await _save(_kShowAstrology, v);
+  }
+
+  Future<void> setShowWesternDates(bool v) async {
+    showWesternDates = v;
+    await _save(_kShowWesternDates, v);
+  }
+
+  Future<void> setShowMyanmarDates(bool v) async {
+    showMyanmarDates = v;
+    await _save(_kShowMyanmarDates, v);
+  }
+
   /// Reset every preference to its fresh-install default (used by
   /// Settings → Reset All Settings). The onboarding flag is kept so a
   /// reset does not force the first-run tour again.
   Future<void> resetAll() async {
-    themeId = 'soft_glass';
+    themeId = 'aio_gold';
     layoutId = 'almanac';
     themeMode = 'system';
     usageStats = false;
@@ -196,6 +290,11 @@ class AppSettings extends ChangeNotifier {
     sabbathReminderMinute = 0;
     moonReminderEnabled = false;
     updateCheckUrl = '';
+    showHolidays = true;
+    showSabbath = true;
+    showAstrology = true;
+    showWesternDates = true;
+    showMyanmarDates = true;
     final p = _prefs ?? await SharedPreferences.getInstance();
     _prefs = p;
     for (final key in <String>[
@@ -220,6 +319,11 @@ class AppSettings extends ChangeNotifier {
       _kSabbathReminderHour,
       _kSabbathReminderMinute,
       _kMoonReminder,
+      _kShowHolidays,
+      _kShowSabbath,
+      _kShowAstrology,
+      _kShowWesternDates,
+      _kShowMyanmarDates,
       _kUpdateCheckUrl,
     ]) {
       await p.remove(key);
