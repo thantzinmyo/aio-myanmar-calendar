@@ -250,6 +250,8 @@ CalendarTheme studioPreviewTheme(StudioTemplate template, CalendarTheme base) {
     onSurface: onSurface,
     sabbathColor: readable(base.sabbathColor, onSurface),
     holidayColor: readable(base.holidayColor, onSurface),
+    yatyazaColor: readable(base.yatyazaColor, onSurface),
+    pyathadaColor: readable(base.pyathadaColor, onSurface),
     todayColor: readable(base.todayColor, accent),
     isDark: !studioBackgroundIsLight(bg),
     motif: base.motif,
