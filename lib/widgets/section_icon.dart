@@ -9,8 +9,8 @@ import '../themes/app_themes.dart';
 /// yatyaza / pyathada), so tiles follow the theme — gold in AIO Gold,
 /// green in Jade, red in Red — instead of one fixed accent.
 ///
-/// One accent per section: Calendar = primary, Holidays = holiday,
-/// Events = accent, Studio = yatyaza, Converter = pyathada,
+/// One accent per section: Calendar = primary, Views = accent,
+/// Events = holiday, Studio = yatyaza, Converter = pyathada,
 /// Settings = sabbath. Views hub and Settings rows reuse the same
 /// mapping so the same section always wears the same colour.
 class SectionIcon extends StatelessWidget {
@@ -30,16 +30,16 @@ class SectionIcon extends StatelessWidget {
   });
 
   /// Section colour for one of the six bottom-nav sections, from the
-  /// active theme. [section] is the nav index: 0 Calendar, 1 Holidays,
+  /// active theme. [section] is the nav index: 0 Calendar, 1 Views,
   /// 2 Events, 3 Studio, 4 Converter, 5 Settings.
   static Color sectionColor(CalendarTheme theme, int section) {
     switch (section) {
       case 0:
         return theme.primary;
       case 1:
-        return theme.holidayColor;
-      case 2:
         return theme.accent;
+      case 2:
+        return theme.holidayColor;
       case 3:
         return theme.yatyazaColor;
       case 4:
