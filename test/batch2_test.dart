@@ -112,8 +112,8 @@ void main() {
         (tester) async {
       final theme = themeById('aio_gold');
       expect(SectionIcon.sectionColor(theme, 0), theme.primary);
-      expect(SectionIcon.sectionColor(theme, 1), theme.holidayColor);
-      expect(SectionIcon.sectionColor(theme, 2), theme.accent);
+      expect(SectionIcon.sectionColor(theme, 1), theme.accent);
+      expect(SectionIcon.sectionColor(theme, 2), theme.holidayColor);
       expect(SectionIcon.sectionColor(theme, 3), theme.yatyazaColor);
       expect(SectionIcon.sectionColor(theme, 4), theme.pyathadaColor);
       expect(SectionIcon.sectionColor(theme, 5), theme.sabbathColor);

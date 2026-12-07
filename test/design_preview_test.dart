@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,16 +14,22 @@ import 'package:aio_myanmar_calendar/models/day_note.dart';
 import 'package:aio_myanmar_calendar/screens/about_screen.dart';
 import 'package:aio_myanmar_calendar/screens/converter_screen.dart';
 import 'package:aio_myanmar_calendar/screens/day_detail_screen.dart';
+import 'package:aio_myanmar_calendar/screens/event_form_screen.dart';
 import 'package:aio_myanmar_calendar/screens/events_screen.dart';
 import 'package:aio_myanmar_calendar/screens/holidays_screen.dart';
 import 'package:aio_myanmar_calendar/screens/home_screen.dart';
 import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
+import 'package:aio_myanmar_calendar/screens/studio_editor_screen.dart';
+import 'package:aio_myanmar_calendar/screens/studio_gallery_screen.dart';
 import 'package:aio_myanmar_calendar/screens/studio_screen.dart';
+import 'package:aio_myanmar_calendar/screens/studio_wizard_screen.dart';
 import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/screens/views_screen.dart';
 import 'package:aio_myanmar_calendar/screens/widgets_screen.dart';
 import 'package:aio_myanmar_calendar/services/calendar_service.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
+import 'package:aio_myanmar_calendar/studio/studio_project.dart';
+import 'package:aio_myanmar_calendar/studio/studio_templates.dart';
 import 'package:aio_myanmar_calendar/themes/app_themes.dart';
 import 'package:aio_myanmar_calendar/widgets/day_share_card.dart';
 import 'package:aio_myanmar_calendar/widgets/live_clock.dart';
@@ -258,9 +266,84 @@ void main() {
     await shot(tester, 'studio', const StudioScreen(), s);
   });
 
+  testWidgets('design: studio_gallery', (tester) async {
+    final s = await _settings();
+    await shot(tester, 'studio_gallery', const StudioGalleryScreen(), s);
+  });
+
+  testWidgets('design: studio_wizard', (tester) async {
+    final s = await _settings();
+    await shot(
+      tester,
+      'studio_wizard',
+      StudioWizardScreen(preset: allStudioPresets.first),
+      s,
+    );
+  });
+
+  testWidgets('design: studio_editor', (tester) async {
+    final s = await _settings();
+    final now = DateTime(2026, 12, 2);
+    final project = StudioProject(
+      id: 'golden-project',
+      presetId: allStudioPresets.first.id,
+      span: StudioProjectSpan.twelveMonths,
+      year: 2026,
+      startMonth: 1,
+      weekStart: 1,
+      language: StudioCalendarLanguage.myanmarEnglish,
+      showMyanmarDates: true,
+      showMoonPhases: true,
+      showHolidays: true,
+      showAstrology: true,
+      themeId: 'jade',
+      headingFont: 'Padauk',
+      bodyFont: 'Pyidaungsu',
+      pageSize: StudioWizardPageSize.a3Portrait,
+      bleed: false,
+      safeMargin: 4,
+      output: StudioOutputFormat.a4Print,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await shot(tester, 'studio_editor', StudioEditorScreen(project: project), s);
+  });
+
   testWidgets('design: events', (tester) async {
     final s = await _settings();
     await shot(tester, 'events', const EventsScreen(), s);
+  });
+
+  testWidgets('design: events with event', (tester) async {
+    // Seed one all-day event on the frozen "today" (2 Dec 2026).
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'aio_calendar_events_v1': jsonEncode(<Map<String, dynamic>>[
+        CalendarEvent(
+          id: 'golden-1',
+          title: 'မိသားစု ထမင်းစားပွဲ',
+          start: DateTime(2026, 12, 2, 18, 30),
+          end: DateTime(2026, 12, 2, 20, 0),
+          category: EventCategory.family,
+          priority: EventPriority.high,
+          location: 'အိမ်',
+          tags: <String>['မိသားစု'],
+        ).toJson(),
+      ]),
+    });
+    final s = AppSettings();
+    await s.load();
+    s.themeId = 'aio_gold'; // same theme as the other design shots
+    await shot(tester, 'events_with_event', const EventsScreen(), s);
+  });
+
+  testWidgets('design: event_form', (tester) async {
+    final s = await _settings();
+    await shot(
+      tester,
+      'event_form',
+      EventFormScreen(initialDate: DateTime(2026, 12, 2)),
+      s,
+    );
   });
 
   testWidgets('design: settings', (tester) async {
