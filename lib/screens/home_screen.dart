@@ -139,8 +139,9 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(my ? 'AIO မြန်မာ ပြက္ခဒိန်' : 'AIO Myanmar Calendar'),
         actions: [
           // Search lives in the top bar now (Views moved to the
-          // bottom nav). Opens the same search screen as the bar
-          // below the hero; the title still fits beside 3 actions.
+          // bottom nav); the big search bar below the hero was
+          // removed in Batch 4. The title still fits beside
+          // 3 actions.
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: my ? 'ရှာဖွေရန်' : 'Search',
@@ -184,8 +185,6 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
             _installButton(theme, my),
           ],
-          const SizedBox(height: 12),
-          _searchBar(theme, my),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -412,49 +411,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Tappable search entry: a full-width bar below the hero (the main
-  // search entry; the AppBar search icon is the quick way in).
-  // The AppBar title ('AIO မြန်မာ ပြက္ခဒိန်') only just fits beside
-  // its 3 existing actions; a 4th icon truncates it, and the ellipsis
-  // ('…') has no glyph in Padauk so it renders as a tofu box.
-  Widget _searchBar(CalendarTheme theme, bool my) {
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      borderRadius: 16,
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const SearchScreen(),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Row(
-          children: [
-            Icon(Icons.search, color: theme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                my
-                    ? 'Event, မှတ်စု, ကုသိုလ် ရှာပါ...'
-                    : 'Search events, notes, merit...',
-                style: TextStyle(
-                  color: theme.onSurface.withValues(alpha: 0.6),
-                  fontSize: 15,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: theme.onSurface.withValues(alpha: 0.5),
             ),
           ],
         ),

@@ -125,7 +125,7 @@ class _CalendarConfigScreenState extends State<CalendarConfigScreen> {
                     value: settings.weekStart,
                     items: const [
                       DropdownMenuItem(value: 1, child: Text('Monday')),
-                      DropdownMenuItem(value: 0, child: Text('Sunday')),
+                      DropdownMenuItem(value: 7, child: Text('Sunday')),
                     ],
                     onChanged: (v) =>
                         v == null ? null : settings.setWeekStart(v),

@@ -4,16 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/holidays.dart';
 import '../layouts/grid_layouts.dart';
-import '../services/backup_service.dart';
-import '../services/calendar_service.dart';
-import '../services/event_service.dart';
-import '../services/merit_service.dart';
-import '../services/notes_service.dart';
-import '../services/people_service.dart';
 import '../services/install_service.dart';
-import '../services/notification_service.dart';
+import '../services/permission_service.dart';
 import '../services/settings_service.dart';
 import '../services/update_service.dart';
 import '../widgets/app_icon.dart';
@@ -23,24 +16,31 @@ import '../widgets/update_dialog.dart';
 import 'about_screen.dart';
 import 'calendar_config_screen.dart';
 import 'display_prefs_screen.dart';
+import 'font_screen.dart';
 import 'location_screen.dart';
+import 'permission_onboarding_screen.dart';
 import 'privacy_screen.dart';
+import 'reminders_screen.dart';
 import 'studio_screen.dart';
 import 'theme_screen.dart';
-import 'whats_new_screen.dart';
 import 'widgets_screen.dart';
 
 /// Settings, organised like the reference app: GENERAL (Appearance,
-/// Language, Install app, Font), CALENDAR (Calendar Configuration,
-/// Location, Calendar Studio, Display Preferences, Reminders),
-/// OTHERS (Privacy & Data, Backup, App Updates, About) + Reset.
+/// Widgets, Language, Install app, Font), CALENDAR (Calendar
+/// Configuration, Location, Calendar Studio, Display Preferences,
+/// Reminders), OTHERS (Privacy & Data, Permissions, App Updates,
+/// About) + Reset.
+///
+/// Font and Reminders are rows opening dedicated screens. Backup /
+/// Restore live on the Privacy & Data screen; What's New and Open
+/// Source Licenses live on the About screen (Batch 4).
 ///
 /// Every nav row wears a colourful rounded-square SectionIcon in its
 /// section colour (theme-aware). Usage/crash toggles live on the
 /// Privacy & Data screen itself, not here.
 ///
 /// Nothing here resets onboarding, and every pre-existing behaviour
-/// (reminder re-scheduling, update check, font controls) is kept.
+/// (update check) is kept.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -51,8 +51,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String _updateStatus = '';
   bool _checking = false;
-  bool _backingUp = false;
-  bool _restoring = false;
   bool _canInstall = false;
 
   @override
@@ -174,114 +172,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _canInstall ? () => _installApp(settings) : null,
               ),
             const Divider(),
-            _header(my ? 'ဖောင့်' : 'Font'),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: SectionIcon(color: theme.holidayColor, icon: Icons.text_fields, size: 40, iconSize: 22),
-              title: Text(my ? 'မြန်မာဖောင့်' : 'Myanmar font'),
+              title: Text(my ? 'ဖောင့်' : 'Font'),
               subtitle: Text(
-                my
-                    ? 'Padauk — ြ စာလုံးများ မှန်ကန်စွာ ပေါ်သည်'
-                    : 'Padauk renders medial-RA correctly',
+                '${settings.fontFamily} | ${(settings.fontScale * 100).round()}%',
               ),
-              trailing: DropdownButton<String>(
-                value: settings.fontFamily,
-                items: const [
-                  DropdownMenuItem(value: 'Padauk', child: Text('Padauk')),
-                  DropdownMenuItem(
-                    value: 'Pyidaungsu',
-                    child: Text('Pyidaungsu'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'NotoSansMyanmar',
-                    child: Text('Noto Sans Myanmar'),
-                  ),
-                  DropdownMenuItem(value: 'Zawgyi', child: Text('Zawgyi')),
-                  DropdownMenuItem(
-                    value: 'MyanmarFlower',
-                    child: Text('Myanmar Flower'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'MyanmarJasmine',
-                    child: Text('Myanmar Jasmine'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'MyanmarSagar',
-                    child: Text('Myanmar Sagar'),
-                  ),
-                  DropdownMenuItem(value: 'System', child: Text('System')),
-                ],
-                onChanged: (v) => v == null ? null : settings.setFontFamily(v),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const FontScreen()),
               ),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(my ? 'စာလုံးအရွယ်အစား' : 'Font size'),
-              subtitle: Text(
-                my
-                    ? 'စာလုံးအကြီး / အသေး စိတ်ကြိုက်ချိန်နိုင်သည် — ${(settings.fontScale * 100).round()}%'
-                    : 'Adjust text size to your liking — ${(settings.fontScale * 100).round()}%',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  const Text('A', style: TextStyle(fontSize: 14)),
-                  Expanded(
-                    child: Slider(
-                      value: settings.fontScale,
-                      min: AppSettings.minFontScale,
-                      max: AppSettings.maxFontScale,
-                      divisions: 9,
-                      label: '${(settings.fontScale * 100).round()}%',
-                      onChanged: (v) => settings.setFontScale(v),
-                    ),
-                  ),
-                  const Text('A', style: TextStyle(fontSize: 24)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  _fontSizeChip(my, settings, 0.9, my ? 'သေး' : 'Small'),
-                  _fontSizeChip(my, settings, 1.0, my ? 'ပုံမှန်' : 'Normal'),
-                  _fontSizeChip(my, settings, 1.15, my ? 'ကြီး' : 'Large'),
-                  _fontSizeChip(
-                    my,
-                    settings,
-                    1.30,
-                    my ? 'အကြီးဆုံး' : 'Extra Large',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GlassCard(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      my ? 'အစမ်းကြည့်ရန်' : 'Preview',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text('ပြင်ဆင်နေပါတယ် | ကြည့်ရှုပါ'),
-                    const SizedBox(height: 2),
-                    const Text('၁၃၈၈ တန်ဆောင်မုန်း လဆုတ် ၈ ရက်'),
-                  ],
-                ),
-              ),
-            ),          ]),
+          ]),
           // --------------------------------------------------- CALENDAR
           // Calendar Configuration, Location, Calendar Studio,
           // Display Preferences, Reminders — the reference app's
@@ -410,160 +313,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: settings.weekStart,
                 items: const [
                   DropdownMenuItem(value: 1, child: Text('Monday')),
-                  DropdownMenuItem(value: 0, child: Text('Sunday')),
+                  DropdownMenuItem(value: 7, child: Text('Sunday')),
                 ],
                 onChanged: (v) => v == null ? null : settings.setWeekStart(v),
               ),
             ),            const Divider(),
-            _header(my ? 'သတိပေးချက်' : 'Reminders'),
-            // Web has no local notifications: the toggles below only
-            // store settings; nothing is ever scheduled there.
-            if (kIsWeb)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.info_outline),
-                title: Text(
-                  my ? 'Web ဗားရှင်းတွင် မရနိုင်ပါ' : 'Not available on web',
-                ),
-                subtitle: Text(
-                  my
-                      ? 'သတိပေးချက်များသည် Android အက်ပ်တွင်သာ အလုပ်လုပ်သည်။'
-                      : 'Reminders only work in the Android app.',
-                ),
-              ),
-            SwitchListTile(
+            const Divider(),
+            ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(my ? 'သတိပေးချက်များ' : 'Notifications'),
+              leading: SectionIcon(color: theme.accent, icon: Icons.notifications_active, size: 40, iconSize: 22),
+              title: Text(my ? 'သတိပေးချက်' : 'Reminders'),
               subtitle: Text(
                 my
-                    ? 'ပိတ်ရက် နှင့် အဖြစ်အပျက် သတိပေးချက်'
-                    : 'Holiday and event reminders',
+                    ? (settings.notificationsEnabled
+                          ? 'သတိပေးချက်များ ဖွင့်ထားသည်'
+                          : 'သတိပေးချက်များ ပိတ်ထားသည်')
+                    : (settings.notificationsEnabled
+                          ? 'Notifications on'
+                          : 'Notifications off'),
               ),
-              value: settings.notificationsEnabled,
-              onChanged: settings.setNotifications,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RemindersScreen(),
+                ),
+              ),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                my
-                    ? 'ပိတ်ရက် သတိပေးချက် (တစ်ရက်ကြို)'
-                    : 'Holiday reminder (day before)',
-              ),
-              subtitle: Text(
-                my
-                    ? 'ပိတ်ရက်မတိုင်ခင် တစ်ရက်ကြို သတိပေးမည်'
-                    : 'Reminds you the day before a holiday',
-              ),
-              value: settings.holidayReminderEnabled,
-              onChanged: (v) async {
-                await settings.setHolidayReminder(v);
-                await _rescheduleReminders(settings);
-              },
-            ),
-            if (settings.holidayReminderEnabled)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  my ? 'ပိတ်ရက် သတိပေးချိန်' : 'Holiday reminder time',
-                ),
-                subtitle: Text(
-                  my
-                      ? 'သတိပေးချက် ဘယ်အချိန်မှာ လာမလဲ'
-                      : 'What time the reminder arrives',
-                ),
-                trailing: Text(
-                  _timeLabel(
-                    settings.holidayReminderHour,
-                    settings.holidayReminderMinute,
-                  ),
-                ),
-                onTap: () => _pickReminderTime(
-                  context,
-                  settings,
-                  TimeOfDay(
-                    hour: settings.holidayReminderHour,
-                    minute: settings.holidayReminderMinute,
-                  ),
-                  (t) async {
-                    await settings.setHolidayReminderTime(t.hour, t.minute);
-                    await _rescheduleReminders(settings);
-                  },
-                ),
-              ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                my
-                    ? 'ဥပုသ် သတိပေးချက် (တစ်ရက်ကြို)'
-                    : 'Sabbath reminder (day before)',
-              ),
-              subtitle: Text(
-                my
-                    ? 'ဥပုသ်နေ့မတိုင်ခင် တစ်ရက်ကြို သတိပေးမည်'
-                    : 'Reminds you the day before a Sabbath day',
-              ),
-              value: settings.sabbathReminderEnabled,
-              onChanged: (v) async {
-                await settings.setSabbathReminder(v);
-                await _rescheduleReminders(settings);
-              },
-            ),
-            if (settings.sabbathReminderEnabled)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(my ? 'ဥပုသ် သတိပေးချိန်' : 'Sabbath reminder time'),
-                subtitle: Text(
-                  my
-                      ? 'သတိပေးချက် ဘယ်အချိန်မှာ လာမလဲ'
-                      : 'What time the reminder arrives',
-                ),
-                trailing: Text(
-                  _timeLabel(
-                    settings.sabbathReminderHour,
-                    settings.sabbathReminderMinute,
-                  ),
-                ),
-                onTap: () => _pickReminderTime(
-                  context,
-                  settings,
-                  TimeOfDay(
-                    hour: settings.sabbathReminderHour,
-                    minute: settings.sabbathReminderMinute,
-                  ),
-                  (t) async {
-                    await settings.setSabbathReminderTime(t.hour, t.minute);
-                    await _rescheduleReminders(settings);
-                  },
-                ),
-              ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(my ? 'လပြည့် သတိပေးချက်' : 'Full moon reminder'),
-              subtitle: Text(
-                my ? 'လပြည့်နေ့ နံနက် ၇:၀၀' : 'Full moon day at 07:00',
-              ),
-              value: settings.moonReminderEnabled,
-              onChanged: (v) async {
-                await settings.setMoonReminder(v);
-                await _rescheduleReminders(settings);
-              },
-            ),
-            // Android-only permission note — hidden on web.
-            if (!kIsWeb)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active),
-                title: Text(my ? 'ခွင့်ပြုချက်' : 'Permissions'),
-                subtitle: Text(
-                  my
-                      ? 'Android 13+ တွင် Notification ခွင့်ပြုချက်၊ အချိန်မှန်သတိပေးရန် Exact Alarm ခွင့်ပြုချက် လိုအပ်သည်။ ခွင့်ပြုချက်မပေးပါက သတိပေးချက် နောက်ကျခြင်း / မလာခြင်း ဖြစ်နိုင်သည်။'
-                      : 'Android 13+ needs notification permission; exact alarms need the exact-alarm permission. Without them reminders may be late or missing.',
-                ),
-              ),          ]),
+          ]),
           // ----------------------------------------------------- OTHERS
-          // Privacy & Data, Backup, App Updates, About — the reference
-          // app's OTHERS group. Usage/crash toggles live on the Privacy
-          // & Data screen itself; Settings keeps one row to it.
+          // Privacy & Data, Permissions, App Updates, About — the
+          // reference app's OTHERS group. Usage/crash toggles live on
+          // the Privacy & Data screen itself; Settings keeps one row
+          // to it.
           _section(my ? 'အခြား' : 'Others', [
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -583,40 +364,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: _backingUp
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : SectionIcon(color: theme.primary, icon: Icons.backup, size: 40, iconSize: 22),
-              title: Text(my ? 'Backup ထုတ်ရန်' : 'Back up my data'),
-              subtitle: Text(
-                my
-                    ? 'အဖြစ်အပျက်၊ မှတ်စု၊ ကုသိုလ်မှတ်တမ်း၊ လူများ အားလုံးကို .json ဖိုင်တစ်ဖိုင်အဖြစ် သိမ်းမည်'
-                    : 'Saves your events, notes, merit diary and people as one .json file',
-              ),
-              onTap: _backingUp ? null : () => _exportBackup(settings),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: _restoring
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : SectionIcon(color: theme.pyathadaColor, icon: Icons.restore, size: 40, iconSize: 22),
-              title: Text(my ? 'Backup ပြန်သွင်းရန်' : 'Restore from backup'),
-              subtitle: Text(
-                my
-                    ? 'ထုတ်ထားသော .json ဖိုင်ကို ရွေးပြီး ယခု ဒေတာအစား ပြန်သွင်းမည်'
-                    : 'Pick an exported .json file — it replaces your current data',
-              ),
-              onTap: _restoring ? null : () => _importBackup(settings),
-            ),            if (!kIsWeb)
+            const _PermissionsRow(),
+            if (!kIsWeb)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: SectionIcon(color: theme.todayColor, icon: Icons.system_update, size: 40, iconSize: 22),
@@ -646,38 +395,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
               ),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: SectionIcon(color: theme.yatyazaColor, icon: Icons.new_releases, size: 40, iconSize: 22),
-              title: Text(my ? 'အသစ်အပြောင်းအလဲများ' : "What's New"),
-              subtitle: Text(
-                my
-                    ? 'ဗားရှင်းအသစ်မှာ ဘာတွေ ပါလာလဲ'
-                    : 'What each version brought',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const WhatsNewScreen()),
-              ),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: SectionIcon(color: theme.accent, icon: Icons.article, size: 40, iconSize: 22),
-              title: Text(
-                my ? 'Open Source လိုင်စင်များ' : 'Open Source Licenses',
-              ),
-              subtitle: Text(
-                my
-                    ? 'ဤအက်ပ်မှာ အသုံးပြုထားသော open source စာကြည့်တိုက်များ'
-                    : 'The open source libraries used in this app',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.4.0+10',
-              ),
-            ),          ]),
+          ]),
 
           _section(my ? 'ပြန်လည်သတ်မှတ်ခြင်း' : 'Reset', [
             ListTile(
@@ -706,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.4.0+10 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.4.1+11 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),
@@ -737,78 +455,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  // ------------------------------------------------------------------
-  // Backup & restore
-  // ------------------------------------------------------------------
-
-  Future<void> _exportBackup(AppSettings settings) async {
-    setState(() => _backingUp = true);
-    try {
-      await const BackupService().exportBackup(
-        eventService: const EventService(),
-        notesService: const NotesService(),
-        meritService: const MeritService(),
-        peopleService: const PeopleService(),
-        settings: settings,
-      );
-      if (!mounted) return;
-      _snack(
-        settings.isMyanmar
-            ? (kIsWeb
-                  ? 'Backup ဖိုင် ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ'
-                  : 'Backup ဖိုင်ကို မျှဝေရန် အဆင်သင့်ဖြစ်ပါပြီ')
-            : (kIsWeb ? 'Backup downloaded' : 'Backup file ready to share'),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      _snack(
-        settings.isMyanmar
-            ? 'Backup ထုတ်၍ မရပါ: $e'
-            : 'Could not create the backup: $e',
-      );
-    } finally {
-      if (mounted) setState(() => _backingUp = false);
-    }
-  }
-
-  Future<void> _importBackup(AppSettings settings) async {
-    setState(() => _restoring = true);
-    try {
-      final summary = await const BackupService().importBackup(
-        eventService: const EventService(),
-        notesService: const NotesService(),
-        meritService: const MeritService(),
-        peopleService: const PeopleService(),
-        settings: settings,
-      );
-      if (!mounted) return;
-      if (summary == null) return; // user cancelled the picker
-      await _rescheduleReminders(settings);
-      final my = settings.isMyanmar;
-      _snack(
-        my
-            ? 'ပြန်သွင်းပြီးပါပြီ — အဖြစ်အပျက် ${summary.events} ခု, '
-                  'မှတ်စု ${summary.notes} ခု, ကုသိုလ် ${summary.merit} ခု, '
-                  'လူ ${summary.people} ဦး'
-                  '${summary.skipped > 0 ? ' (ပျက်နေသော ${summary.skipped} ခု ကျော်သွားသည်)' : ''}'
-            : 'Restored — ${summary.events} events, ${summary.notes} notes, '
-                  '${summary.merit} merit entries, ${summary.people} people'
-                  '${summary.skipped > 0 ? ' (${summary.skipped} broken entries skipped)' : ''}',
-      );
-    } on BackupException catch (e) {
-      if (!mounted) return;
-      _snack(e.message);
-    } catch (e) {
-      if (!mounted) return;
-      _snack(
-        settings.isMyanmar
-            ? 'Backup ပြန်သွင်း၍ မရပါ: $e'
-            : 'Could not restore the backup: $e',
-      );
-    } finally {
-      if (mounted) setState(() => _restoring = false);
-    }
-  }
 
   void _snack(String message) {
     ScaffoldMessenger.of(
@@ -904,64 +550,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  String _timeLabel(int hour, int minute) =>
-      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
-
-  Future<void> _pickReminderTime(
-    BuildContext context,
-    AppSettings settings,
-    TimeOfDay initial,
-    Future<void> Function(TimeOfDay) onPicked,
-  ) async {
-    final picked = await showTimePicker(context: context, initialTime: initial);
-    if (picked != null) await onPicked(picked);
-  }
-
-  /// Re-schedules holiday / Sabbath / full-moon reminders from settings.
-  Future<void> _rescheduleReminders(AppSettings settings) async {
-    final now = DateTime.now();
-    DateTime nextHoliday() {
-      for (var i = 1; i < 400; i++) {
-        final d = DateTime(now.year, now.month, now.day + i);
-        if (holidaysOnWestern(d).isNotEmpty) return d;
-      }
-      return DateTime(now.year + 1, 1, 1);
-    }
-
-    await ReminderScheduler.scheduleAll(
-      holidayEnabled: settings.holidayReminderEnabled,
-      holidayHour: settings.holidayReminderHour,
-      holidayMinute: settings.holidayReminderMinute,
-      sabbathEnabled: settings.sabbathReminderEnabled,
-      sabbathHour: settings.sabbathReminderHour,
-      sabbathMinute: settings.sabbathReminderMinute,
-      moonEnabled: settings.moonReminderEnabled,
-      nextHolidayDate: nextHoliday,
-      nextSabbathDate: () =>
-          CalendarService.nextSabbath(now) ?? now.add(const Duration(days: 7)),
-      nextFullMoonDate: () =>
-          CalendarService.nextFullMoon(now) ??
-          now.add(const Duration(days: 15)),
-      holidayName: (d) {
-        final found = holidaysOnWestern(d);
-        return found.isEmpty ? 'ပိတ်ရက်' : found.first.nameMy;
-      },
-    );
-  }
-
-  Widget _fontSizeChip(
-    bool my,
-    AppSettings settings,
-    double scale,
-    String label,
-  ) {
-    final selected = (settings.fontScale - scale).abs() < 0.001;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => settings.setFontScale(scale),
-    );
-  }
 
   Widget _section(String title, List<Widget> children) => GlassCard(
     margin: const EdgeInsets.only(bottom: 12),
@@ -978,5 +566,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
     ),
   );
+}
+
+/// Permissions row (Settings → OTHERS): live status of the three
+/// permissions (Notifications, Exact alarm, Location) from
+/// [PermissionService]; tap opens [PermissionOnboardingScreen] where
+/// each permission can be re-requested or opened in system settings.
+///
+/// The service is provided in main.dart (Worker D owns
+/// permission_service.dart). When it is absent — e.g. a test pumping
+/// Settings standalone — the row still renders with a "tap to check"
+/// subtitle instead of crashing, and tapping still opens the
+/// onboarding screen.
+class _PermissionsRow extends StatefulWidget {
+  const _PermissionsRow();
+
+  @override
+  State<_PermissionsRow> createState() => _PermissionsRowState();
+}
+
+class _PermissionsRowState extends State<_PermissionsRow> {
+  PermissionService? _service;
+  Map<AppPermission, PermissionState>? _statuses;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _service = context.read<PermissionService>();
+    } on ProviderNotFoundException {
+      _service = null;
+    }
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final service = _service;
+    if (service == null) return;
+    try {
+      final statuses = await service.checkStatuses();
+      if (!mounted) return;
+      setState(() {
+        _statuses = statuses;
+        _failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = settings.currentTheme;
+    final my = settings.isMyanmar;
+    final granted = _statuses?.values
+        .where((s) => s == PermissionState.granted)
+        .length;
+    final subtitle = _service == null || _failed
+        ? (my ? 'တို့ပြီး စစ်ဆေးရန်' : 'Tap to check')
+        : _statuses == null
+            ? (my ? 'စစ်ဆေးနေသည်' : 'Checking')
+            : (my
+                ? 'ခွင့်ပြုပြီး $granted / 3 ခု'
+                : '$granted of 3 granted');
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: SectionIcon(
+        color: theme.pyathadaColor,
+        icon: Icons.shield,
+        size: 40,
+        iconSize: 22,
+      ),
+      title: Text(my ? 'ခွင့်ပြုချက်များ' : 'Permissions'),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PermissionOnboardingScreen(),
+          ),
+        );
+        // Statuses may have changed on the onboarding screen.
+        await _refresh();
+      },
+    );
+  }
 }
 

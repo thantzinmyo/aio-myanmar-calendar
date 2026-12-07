@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +6,7 @@ import '../services/backup_service.dart';
 import '../services/event_service.dart';
 import '../services/merit_service.dart';
 import '../services/notes_service.dart';
+import '../services/notification_service.dart';
 import '../services/people_service.dart';
 import '../services/settings_service.dart';
 import '../widgets/glass_card.dart';
@@ -69,8 +71,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       if (!mounted) return;
       _snack(
         settings.isMyanmar
-            ? 'Backup ဖိုင်ကို မျှဝေရန် အဆင်သင့်ဖြစ်ပါပြီ'
-            : 'Backup file ready to share',
+            ? (kIsWeb
+                  ? 'Backup ဖိုင် ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ'
+                  : 'Backup ဖိုင်ကို မျှဝေရန် အဆင်သင့်ဖြစ်ပါပြီ')
+            : (kIsWeb ? 'Backup downloaded' : 'Backup file ready to share'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -96,10 +100,18 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       );
       if (!mounted) return;
       if (summary == null) return; // user cancelled the picker
+      // A restore may have replaced the reminder settings — re-schedule
+      // so the alarms match what is stored now (as Settings used to do).
+      await ReminderScheduler.rescheduleFromSettings(settings);
       _snack(
         settings.isMyanmar
-            ? 'ပြန်သွင်းပြီးပါပြီ — အဖြစ်အပျက် ${summary.events} ခု, မှတ်စု ${summary.notes} ခု, ကုသိုလ် ${summary.merit} ခု, လူ ${summary.people} ဦး'
-            : 'Restored — ${summary.events} events, ${summary.notes} notes, ${summary.merit} merit entries, ${summary.people} people',
+            ? 'ပြန်သွင်းပြီးပါပြီ — အဖြစ်အပျက် ${summary.events} ခု, '
+                  'မှတ်စု ${summary.notes} ခု, ကုသိုလ် ${summary.merit} ခု, '
+                  'လူ ${summary.people} ဦး'
+                  '${summary.skipped > 0 ? ' (ပျက်နေသော ${summary.skipped} ခု ကျော်သွားသည်)' : ''}'
+            : 'Restored — ${summary.events} events, ${summary.notes} notes, '
+                  '${summary.merit} merit entries, ${summary.people} people'
+                  '${summary.skipped > 0 ? ' (${summary.skipped} broken entries skipped)' : ''}',
       );
       await _loadCounts();
     } on BackupException catch (e) {
@@ -260,8 +272,8 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   title: Text(my ? 'Backup ထုတ်ရန်' : 'Back up my data'),
                   subtitle: Text(
                     my
-                        ? 'အဖြစ်အပျက်၊ မှတ်စု၊ ကုသိုလ် မှတ်တမ်းတို့ကို .json ဖိုင်အဖြစ် သိမ်းမည် (လူများ မပါဝင်ပါ)'
-                        : 'Saves events, notes and merit diary as one .json file (people not included yet)',
+                        ? 'အဖြစ်အပျက်၊ မှတ်စု၊ ကုသိုလ် မှတ်တမ်း၊ လူများ အားလုံးကို .json ဖိုင်တစ်ဖိုင်အဖြစ် သိမ်းမည်'
+                        : 'Saves your events, notes, merit diary and people as one .json file',
                   ),
                   onTap: _busy ? null : () => _exportBackup(settings),
                 ),

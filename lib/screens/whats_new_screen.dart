@@ -24,6 +24,19 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.4.1',
+    date: 'December 2026',
+    headline: 'Studio လ အကုန်၊ တည်နေရာ မြို့နယ် အစုံ၊ Font / Reminders မျက်နှာပြင် သီးသန့်၊ Permission များ။',
+    points: <String>[
+      'Home မှာ ရှာဖွေရေး ဘားကြီး ဖယ်လိုက်ပြီ — ရှာဖွေခြင်း အပေါ် ဘားက အိုင်ကွန်နဲ့ ဆက်လုပ်လို့ရပြီ။',
+      'Studio editor မှာ Project ရဲ့ လ အကုန်လုံး လှန်ကြည့်လို့ရပြီ; PDF / PNG ထုတ်ရင် လတိုင်း ဇယားကွက် အပြည့်အစုံနဲ့ တစ်လတစ်ရွက် ထွက်ပြီ။',
+      'တည်နေရာ — မြန်မာနိုင်ငံ မြို့နယ် ၃၃၄ ခု အကုန်ပါပြီ (တိုင်း/ပြည်နယ် အစုံ); GPS နဲ့ အလိုအလျောက် ရှာနိုင်ပြီ။',
+      'Font နဲ့ Reminders တို့ကို ကိုယ်ပိုင် မျက်နှာပြင်နဲ့ ဖွင့်ပြီ; အသစ်အပြောင်းအလဲနဲ့ Open Source လိုင်စင်တို့ကို About ထဲ ရွှေ့ပြီ; Backup / Restore ကို Privacy & Data ထဲ ရွှေ့ပြီ။',
+      'Display Preferences မှာ Easy Reading၊ Grid Layout၊ Week Start (တနင်္လာ / တနင်္ဂနွေ) တို့ ထည့်ပြီ — ဇယားကွက် တကယ် လိုက်ပြောင်းပြီ။',
+      'App ပထမဆုံး ဖွင့်ရင် လိုတဲ့ Permission တွေ (Notification၊ Exact alarm၊ Location) ကို မြန်မာလို ရှင်းပြပြီး တောင်းပြီ; Settings မှာ Permissions အခြေအနေ ကြည့်လို့ရပြီ။',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.4.0',
     date: 'December 2026',
     headline: 'အောက်ဘက် မီနူး အသစ်၊ Studio Project များ၊ အဖြစ်အပျက် အသစ်၊ တည်နေရာ ရွေးချယ်ခြင်း။',

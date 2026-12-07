@@ -77,7 +77,7 @@ class _StudioWizardScreenState extends State<StudioWizardScreen> {
   late StudioProjectSpan _span;
   late int _year;
   late int _startMonth;
-  late int _weekStart; // 0 = Sunday, 1 = Monday.
+  late int _weekStart; // DateTime.weekday: 1 = Monday, 7 = Sunday.
   late StudioCalendarLanguage _language;
   bool _showMyanmarDates = true;
   bool _showMoonPhases = true;
@@ -466,7 +466,7 @@ class _CalendarStep extends StatelessWidget {
       SegmentedButton<int>(
         segments: [
           ButtonSegment<int>(
-            value: 0,
+            value: 7,
             label: Text(my ? 'တနင်္ဂနွေ' : 'Sunday'),
           ),
           ButtonSegment<int>(

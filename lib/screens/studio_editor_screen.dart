@@ -12,13 +12,14 @@ import 'package:provider/provider.dart';
 import '../layouts/grid_layouts.dart';
 import '../services/platform_file.dart';
 import '../services/settings_service.dart';
-import '../studio/preset_art.dart';
+import '../studio/studio_export.dart';
+import '../studio/studio_month_page.dart';
 import '../studio/studio_project.dart';
 import '../studio/studio_templates.dart';
 import '../themes/app_themes.dart';
+import '../utils/date_utils.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/live_clock.dart';
-import '../widgets/month_grid.dart';
 import 'studio_gallery_screen.dart';
 
 /// Calendar Studio editor: the design canvas. Prefilled from a wizard
@@ -41,8 +42,12 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   late StudioTemplate _template;
   late int _month;
   late int _year;
+  // Index into [_months]: the month the preview currently shows.
+  late int _monthIndex;
   late String _title;
   final _previewKey = GlobalKey();
+  // Non-null while the offscreen PNG pages are in the tree for capture.
+  List<GlobalKey>? _offscreenKeys;
 
   @override
   void initState() {
@@ -54,11 +59,38 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         allStudioTemplates.first;
     _month = project?.startMonth ?? LiveClock.now().month;
     _year = project?.year ?? LiveClock.now().year;
+    _monthIndex = 0;
     _title = project != null
         ? (context.read<AppSettings>().isMyanmar
               ? project.displayNameMy
               : project.displayNameEn)
         : 'AIO Myanmar Calendar';
+  }
+
+  /// All months this editor covers: the project's months when a project
+  /// is open (1 or 12), otherwise just the single month being tried out.
+  List<({int year, int month})> get _months {
+    final project = widget.project;
+    if (project == null) return [(year: _year, month: _month)];
+    return project.months;
+  }
+
+  /// The month the preview currently shows.
+  ({int year, int month}) get _currentMonth => _months[_monthIndex];
+
+  void _goToMonthIndex(int index) {
+    if (index < 0 || index >= _months.length) return;
+    setState(() {
+      _monthIndex = index;
+      _year = _months[index].year;
+      _month = _months[index].month;
+    });
+  }
+
+  String _monthLabel(({int year, int month}) m, bool myanmar) {
+    return myanmar
+        ? '${westernMonthNamesMy[m.month - 1]} ${m.year}'
+        : '${westernMonthNamesEn[m.month - 1]} ${m.year}';
   }
 
   /// The theme the preview renders in: the project's theme when the
@@ -105,7 +137,6 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     final theme = settings.currentTheme;
     final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
-    final bg = Color(_template.backgroundColor);
     // Text on the template canvas must read against the TEMPLATE
     // background, not the app theme: the template accent is nearly
     // invisible on the light templates (thingyan 1.65:1, festival
@@ -143,8 +174,11 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
+      body: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ListView(
+            padding: const EdgeInsets.all(12),
         children: [
           if (fromPreset || project != null)
             Padding(
@@ -266,17 +300,37 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               Expanded(
                 child: FilledButton.tonal(
                   onPressed: () async {
+                    // With a project open the date can only move inside
+                    // the project's months; without one it is free.
+                    final months = _months;
+                    final first = months.first;
+                    final last = months.last;
                     final p = await showDatePicker(
                       context: context,
                       initialDate: DateTime(_year, _month),
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
+                      firstDate: project != null
+                          ? DateTime(first.year, first.month)
+                          : DateTime(2000),
+                      lastDate: project != null
+                          ? DateTime(
+                              last.year,
+                              last.month,
+                              daysInMonth(last.year, last.month),
+                            )
+                          : DateTime(2100),
                     );
                     if (p != null) {
-                      setState(() {
-                        _year = p.year;
-                        _month = p.month;
-                      });
+                      if (project != null) {
+                        final index = months.indexWhere(
+                          (m) => m.year == p.year && m.month == p.month,
+                        );
+                        if (index >= 0) _goToMonthIndex(index);
+                      } else {
+                        setState(() {
+                          _year = p.year;
+                          _month = p.month;
+                        });
+                      }
                     }
                   },
                   child: Text('$_year — $_month'),
@@ -284,70 +338,69 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               ),
             ],
           ),
+          // Month navigation over ALL project months (1 or 12): prev /
+          // next, a picker jumping to any project month, and the
+          // "Month X of N" indicator. No project → single month, so the
+          // row is hidden and the date button above stays the only way
+          // to move.
+          if (project != null) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left),
+                  tooltip: my ? 'ရှေ့လ' : 'Previous month',
+                  onPressed: _monthIndex > 0
+                      ? () => _goToMonthIndex(_monthIndex - 1)
+                      : null,
+                ),
+                Expanded(
+                  child: DropdownButton<({int year, int month})>(
+                    value: _currentMonth,
+                    isExpanded: true,
+                    items: _months
+                        .map(
+                          (m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(_monthLabel(m, my)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (m) {
+                      if (m == null) return;
+                      _goToMonthIndex(_months.indexOf(m));
+                    },
+                  ),
+                ),
+                Text(
+                  my
+                      ? 'လ ${_monthIndex + 1} / ${_months.length}'
+                      : 'Month ${_monthIndex + 1} of ${_months.length}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chevron_right),
+                  tooltip: my ? 'နောက်လ' : 'Next month',
+                  onPressed: _monthIndex < _months.length - 1
+                      ? () => _goToMonthIndex(_monthIndex + 1)
+                      : null,
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           RepaintBoundary(
             key: _previewKey,
-            child: Container(
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
-                    ),
-                    child: SizedBox(
-                      height: 72,
-                      width: double.infinity,
-                      child: PresetCover(
-                        art: _template.art,
-                        primary: Color(_template.primaryColor),
-                        accent: Color(_template.accentColor),
-                        background: bg,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Text(
-                          _title,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: project?.headingFont,
-                            color: studioAccentTextColorFor(_template),
-                          ),
-                        ),
-                        Text(
-                          '$_year  |  ${my ? 'မြန်မာ ပြက္ခဒိန်' : 'Myanmar Calendar'}',
-                          style: TextStyle(
-                            color: studioSecondaryTextColorOn(bg),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        MonthGrid(
-                          year: _year,
-                          month: _month,
-                          theme: previewTheme,
-                          layout: layout,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Made by AIO HUB PSM',
-                          style: TextStyle(
-                            color: studioAccentTextColorFor(_template),
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            child: StudioMonthPage(
+              template: _template,
+              title: _title,
+              year: _year,
+              month: _month,
+              previewTheme: previewTheme,
+              layout: layout,
+              myanmar: my,
+              headingFont: project?.headingFont,
+              weekStart: project?.weekStart,
             ),
           ),
           const SizedBox(height: 12),
@@ -373,6 +426,23 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               ],
             ),
           ),
+        ],
+      ),
+          // Offscreen month pages for the multi-month PNG export: they
+          // paint (Clip.none stack) but sit far above the viewport, so
+          // they never show. In the tree only while capturing.
+          if (_offscreenKeys != null)
+            OffscreenStudioMonthPages(
+              months: _months,
+              boundaryKeys: _offscreenKeys!,
+              template: _template,
+              title: _title,
+              previewTheme: previewTheme,
+              layout: layout,
+              myanmar: my,
+              headingFont: project?.headingFont,
+              weekStart: project?.weekStart,
+            ),
         ],
       ),
     );
@@ -407,37 +477,84 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     }
   }
 
+  /// Renders every project month offscreen to PNG (one image per month)
+  /// and returns the bytes, in project-month order. The pages live in
+  /// the tree for a single frame while they paint.
+  Future<List<Uint8List>> _renderAllMonthPngs() async {
+    final keys = List<GlobalKey>.generate(
+      _months.length,
+      (_) => GlobalKey(),
+    );
+    setState(() => _offscreenKeys = keys);
+    try {
+      // Let the offscreen pages paint before capturing them.
+      await WidgetsBinding.instance.endOfFrame;
+      return await captureBoundariesToPng(keys);
+    } finally {
+      if (mounted) setState(() => _offscreenKeys = null);
+    }
+  }
+
   Future<void> _exportImage(
     BuildContext context,
     String fmt, {
     bool share = false,
   }) async {
-    final bytes = await _capturePng();
-    if (bytes == null || !context.mounted) return;
-    // On Android the PNG is written to a temp file and shared/saved
-    // from there; on web it is downloaded in the browser instead
+    final months = _months;
+    final List<Uint8List> images;
+    if (widget.project == null) {
+      // No project: single-month try-out, keep the on-screen capture.
+      final single = await _capturePng();
+      if (single == null) return;
+      images = [single];
+    } else {
+      images = await _renderAllMonthPngs();
+    }
+    if (images.isEmpty || !context.mounted) return;
+    // On Android the PNGs are written to temp files and shared/saved
+    // from there; on web each is downloaded in the browser instead
     // (see services/platform_file.dart) — no `dart:io` either way.
-    final filename = 'aio-calendar-$_year-$_month.$fmt';
-    final path = await saveBytesToTempFile(
-      bytes,
-      filename,
-      mimeType: 'image/png',
-    );
+    final paths = <String>[];
+    for (var i = 0; i < images.length; i++) {
+      final m = months[i];
+      paths.add(
+        await saveBytesToTempFile(
+          images[i],
+          'aio-calendar-${m.year}-${m.month}.$fmt',
+          mimeType: 'image/png',
+        ),
+      );
+    }
     if (share) {
-      await shareFile(path, text: 'AIO Myanmar Calendar');
+      await shareFiles(paths, text: 'AIO Myanmar Calendar');
     } else {
       if (!context.mounted) return;
+      final my = context.read<AppSettings>().isMyanmar;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(kIsWeb ? 'Downloaded: $filename' : 'Saved: $path'),
+          content: Text(
+            images.length == 1
+                ? (kIsWeb
+                      ? 'Downloaded: aio-calendar-${months.first.year}-${months.first.month}.$fmt'
+                      : 'Saved: ${paths.first}')
+                : (my
+                      ? 'ပုံ ${images.length} ပုံ သိမ်းဆည်းပြီးပါပြီ'
+                      : 'Saved ${images.length} images'),
+          ),
         ),
       );
     }
   }
 
   Future<void> _exportPdf(BuildContext context) async {
-    final doc = pw.Document();
-    final theme = context.read<AppSettings>().currentTheme;
+    final settings = context.read<AppSettings>();
+    final project = widget.project;
+    // Resolve the preview theme before any await (BuildContext must not
+    // be used across the font loads below).
+    final previewTheme = studioPreviewTheme(
+      _template,
+      _baseTheme(context, settings.currentTheme),
+    );
     // The default PDF font (Helvetica) has no Myanmar glyphs, so a
     // Myanmar title exported as tofu/blank. Padauk is bundled with the
     // app — load it so the exported PDF renders Myanmar text.
@@ -447,42 +564,32 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     final myanmarFontBold = pw.Font.ttf(
       await rootBundle.load('assets/fonts/Padauk-Bold.ttf'),
     );
-    doc.addPage(
-      pw.Page(
-        pageFormat: _pdfPageFormat(),
-        build: (pw.Context ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text(
-              _title,
-              style: pw.TextStyle(
-                font: myanmarFontBold,
-                fontSize: 26,
-                fontWeight: pw.FontWeight.bold,
-              ),
-            ),
-            pw.Text(
-              '$_year — Month $_month',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 16),
-            ),
-            pw.SizedBox(height: 12),
-            pw.Text(
-              'AIO Myanmar Calendar — Myanmar and Western dates side by side. '
-              'Made by AIO HUB PSM.',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
-            ),
-            pw.SizedBox(height: 8),
-            pw.Text(
-              'Theme: ${theme.nameEn} | Template: ${_template.nameEn}',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
+    final months = _months;
+    // One real month-grid page per project month (12 for a 12-month
+    // project), built by buildStudioPdf from the same CalendarService
+    // the app grid uses.
+    final bytes = await buildStudioPdf(
+      months: months,
+      template: _template,
+      title: _title,
+      theme: previewTheme,
+      pageFormat: _pdfPageFormat(),
+      font: myanmarFont,
+      fontBold: myanmarFontBold,
+      language:
+          project?.language ??
+          (settings.isMyanmar
+              ? StudioCalendarLanguage.myanmar
+              : StudioCalendarLanguage.english),
+      showMyanmarDates: project?.showMyanmarDates ?? true,
+      showHolidays: project?.showHolidays ?? true,
+      showAstrology: project?.showAstrology ?? true,
+      weekStart: project?.weekStart ?? 1,
     );
-    await Printing.sharePdf(
-      bytes: await doc.save(),
-      filename: 'aio-calendar-$_year-$_month.pdf',
-    );
+    final filename = months.length == 1
+        ? 'aio-calendar-${months.first.year}-${months.first.month}.pdf'
+        : 'aio-calendar-${months.first.year}-${months.first.month}'
+              '-to-${months.last.year}-${months.last.month}.pdf';
+    await Printing.sharePdf(bytes: bytes, filename: filename);
   }
 }
