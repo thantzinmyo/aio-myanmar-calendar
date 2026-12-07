@@ -35,9 +35,11 @@ Future<AppSettings> _settings() async {
 }
 
 /// Tall viewport: both screens build long lazy lists, so the rows
-/// under test only exist when they are on screen.
+/// under test only exist when they are on screen. 30,000px fits the
+/// full 334-town list (Batch 4); 10,000px only covered the old
+/// 105-town list and left Mandalay below the fold.
 void _tallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 10000);
+  tester.view.physicalSize = const Size(800, 30000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);

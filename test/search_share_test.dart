@@ -259,7 +259,8 @@ void main() {
       expect(find.byType(DayDetailScreen), findsOneWidget);
     });
 
-    testWidgets('Home search bar opens the Search screen', (tester) async {
+    testWidgets('Home AppBar search icon opens the Search screen',
+        (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final settings = AppSettings();
       await settings.load();
@@ -270,8 +271,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Batch 4 removed the big search bar below the hero — the
+      // AppBar search icon is now the only search entry.
+      expect(find.text('Event, မှတ်စု, ကုသိုလ် ရှာပါ...'), findsNothing);
       expect(find.byType(SearchScreen), findsNothing);
-      await tester.tap(find.text('Event, မှတ်စု, ကုသိုလ် ရှာပါ...'));
+      await tester.tap(find.byIcon(Icons.search));
       await tester.pumpAndSettle();
       expect(find.byType(SearchScreen), findsOneWidget);
     });

@@ -1,4 +1,5 @@
 import 'package:aio_myanmar_calendar/main.dart';
+import 'package:aio_myanmar_calendar/screens/font_screen.dart';
 import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +74,7 @@ void main() {
     expect(MediaQuery.textScalerOf(ctx).scale(16), closeTo(20.8, 0.01));
   });
 
-  testWidgets('settings screen shows slider, presets and preview', (tester) async {
+  testWidgets('font screen shows slider, presets and preview', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final settings = AppSettings();
     await settings.load();
@@ -95,6 +96,14 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
+    // Batch 4: the font controls moved from Settings into the
+    // dedicated Font screen — tap the Font row to get there.
+    await tester.scrollUntilVisible(find.text('ဖောင့်'), 300);
+    await tester.pump();
+    await tester.tap(find.text('ဖောင့်'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FontScreen), findsOneWidget);
+
     // The font-size section sits below the fold in the scrollable list.
     await tester.scrollUntilVisible(
       find.text('စာလုံးအရွယ်အစား'),
@@ -110,21 +119,7 @@ void main() {
     expect(find.text('ပြင်ဆင်နေပါတယ် | ကြည့်ရှုပါ'), findsOneWidget);
     expect(find.text('၁၃၈၈ တန်ဆောင်မုန်း လဆုတ် ၈ ရက်'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Developer By Thant Zin Myo'),
-      300,
-    );
-    await tester.pump();
-    expect(find.text('Developer By Thant Zin Myo'), findsOneWidget);
-
-    // Tapping the Large preset changes the scale. Scroll back up first:
-    // the footer scroll above evicted the font chips from the ListView
-    // (lazy build), so ensureVisible would find no element to scroll to.
-    await tester.scrollUntilVisible(
-      find.text('ကြီး'),
-      -300, // negative: scroll back UP toward the font section
-    );
-    await tester.pump();
+    // Tapping the Large preset changes the scale.
     await tester.tap(find.text('ကြီး'));
     await tester.pump();
     expect(settings.fontScale, 1.15);

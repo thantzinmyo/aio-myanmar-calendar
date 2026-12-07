@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aio_myanmar_calendar/screens/custom_colours_screen.dart';
+import 'package:aio_myanmar_calendar/screens/privacy_screen.dart';
 import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
 import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/services/ai_prompt_service.dart';
@@ -421,12 +422,21 @@ void main() {
       expect(find.text('ပြက္ခဒိန်'), findsWidgets);
       expect(find.text('အခြား'), findsOneWidget);
       expect(find.text('တည်နေရာ'), findsOneWidget);
-      expect(find.text('Backup ထုတ်ရန်'), findsOneWidget);
-      expect(find.text('Backup ပြန်သွင်းရန်'), findsOneWidget);
+      // Batch 4: Backup / Restore moved out of Settings into the
+      // Privacy & Data screen — they are gone here.
+      expect(find.text('Backup ထုတ်ရန်'), findsNothing);
+      expect(find.text('Backup ပြန်သွင်းရန်'), findsNothing);
       // The old standalone Privacy & Data section is gone — the row
       // now lives under OTHERS.
       expect(find.text('ကိုယ်ရေးကိုယ်တာ နှင့် ဒေတာ'), findsOneWidget);
       expect(find.text('ဆက်တင်အားလုံး ပြန်လည်သတ်မှတ်မည်'), findsOneWidget);
+
+      // Follow the Privacy row: Backup / Restore live there now.
+      await tester.tap(find.text('ကိုယ်ရေးကိုယ်တာ နှင့် ဒေတာ'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyScreen), findsOneWidget);
+      expect(find.text('Backup ထုတ်ရန်'), findsOneWidget);
+      expect(find.text('Backup ပြန်သွင်းရန်'), findsOneWidget);
     });
   });
 }

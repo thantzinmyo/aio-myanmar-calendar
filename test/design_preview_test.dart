@@ -16,6 +16,7 @@ import 'package:aio_myanmar_calendar/screens/converter_screen.dart';
 import 'package:aio_myanmar_calendar/screens/day_detail_screen.dart';
 import 'package:aio_myanmar_calendar/screens/event_form_screen.dart';
 import 'package:aio_myanmar_calendar/screens/events_screen.dart';
+import 'package:aio_myanmar_calendar/screens/font_screen.dart';
 import 'package:aio_myanmar_calendar/screens/holidays_screen.dart';
 import 'package:aio_myanmar_calendar/screens/home_screen.dart';
 import 'package:aio_myanmar_calendar/screens/settings_screen.dart';
@@ -366,7 +367,9 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(_wrap(const SettingsScreen(), s));
+    // Batch 4: the font-size controls moved from Settings into the
+    // dedicated Font screen — the golden now captures that screen.
+    await tester.pumpWidget(_wrap(const FontScreen(), s));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
       find.text('စာလုံးအရွယ်အစား'),
