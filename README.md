@@ -4,9 +4,9 @@
 
 <img src="assets/icon/icon-1024.png" alt="AIO Myanmar Calendar icon" width="180">
 
-**The Myanmar calendar in your pocket: Myanmar and Western dates side by side, moon phases, astrology, holidays, events, and printable calendars you design yourself — in Soft Glass.**
+**The Myanmar calendar in your pocket: Myanmar and Western dates side by side, moon phases, astrology, holidays, events, and printable calendars you design yourself — in AIO Gold.**
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-D4AF37)](https://github.com/thantzinmyo/aio-myanmar-calendar/releases)
+[![Version](https://img.shields.io/badge/Version-1.4.1-D4AF37)](https://github.com/thantzinmyo/aio-myanmar-calendar/releases)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50%2B-02569B?logo=flutter)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.8%2B-0175C2?logo=dart)](https://dart.dev/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -32,7 +32,7 @@ The interface is in Myanmar and English. Everything works offline — no login, 
 
 - **Website:** [calendar.aiohubpsm.app](https://calendar.aiohubpsm.app)
 - **APK:** [GitHub Releases](https://github.com/thantzinmyo/aio-myanmar-calendar/releases) — download the universal APK, or the split APK for your device (arm64-v8a, armeabi-v7a, x86_64). AAB is also attached for store use.
-- Releases are built automatically by GitHub Actions when a version tag (for example `v1.0.0`) is pushed.
+- Releases are built automatically by GitHub Actions when a version tag (for example `v1.4.1`) is pushed.
 
 ---
 
@@ -42,8 +42,9 @@ The interface is in Myanmar and English. Everything works offline — no login, 
 
 - Myanmar and Western dates in one month grid, with the moon, holidays, Sabbath and events on each day
 - **12 grid layouts**, with **Almanac** as the default: lunar day, moon, holiday, events and a strip for Sabbath and good or careful days
-- **14 themes**, with **Soft Glass** as the default: frosted glass everywhere — every card, row, dialog, bottom nav and empty state is translucent and blurred with a gold border. AIO Gold, Pagoda, Jade, Lacquer, Thadingyut, Thingyan and more stay selectable
+- **5 themes** (Red, Blue, Jade, Thingyan, Gold), each in Light / Dark / System, plus **Custom Colours** — pick one accent and the whole light/dark scheme follows. **AIO Gold** is the default
 - A live clock ticks every second in the hero (HH:MM:SS, Myanmar time), plus a month and year picker
+- Search lives in the top bar; the bottom nav is Calendar / Views / Events / Studio / Convert / Settings
 
 ### 🌙 Day details and astrology
 
@@ -67,25 +68,36 @@ The interface is in Myanmar and English. Everything works offline — no login, 
 - **Merit diary**: donation, 5/8 precepts, meditation minutes, with a monthly summary
 - **Notes**: one note per calendar day, marked with a dot on the grid
 - **Good days**: ရက်ရာဇာ days without ပြဿဒါး for the next 30 days
+- **Explore**: Holidays (18 public holidays) and Good days, reachable from inside Views
 
 ### 📌 Events
 
+- A horizontal **day strip** that scrolls both ways — past days included — with a "..." menu (Pick a date / Jump to today / Refresh / Categories)
+- **New Event form**: title, description, multiple dates, all-day, category (Personal / Work / Religious / Family / Health), priority (Low / Normal / High / Urgent), location, tags, colour and reminders
 - Daily, monthly and yearly repeats; change or skip a single occurrence
 - **Weekly timetables**: pick several weekdays, every N weeks, and when it ends
 - **Multiple dates**: one event on any set of days, picked on the Myanmar calendar
 - Categories, priorities, locations, tags and reminders — all stored locally only
 
+### 📍 Location
+
+- **All 334 Myanmar townships** across all 7 states, 7 regions and Naypyidaw, searchable in Myanmar and English, grouped by state/region
+- **GPS auto-detect** picks the nearest township; denial falls back gracefully to manual picking
+- The saved location is shown in Settings and offered as a quick pick in the New Event form
+
 ### 🔔 Notifications and alarms
 
 - Per-event reminder (15 minutes / 1 hour / 1 day before)
-- Holiday, Sabbath and full-moon reminders, with time pickers in Settings
+- Holiday, Sabbath and full-moon reminders, with a dedicated Reminders screen and time pickers
+- **Permissions at first launch**: the app asks once, in Burmese, for Notifications, Exact alarm and Location, with a plain reason for each — denial never blocks entry. A Permissions row in Settings shows live status
 - High-importance alarm channel with sound. Android 13+ needs notification permission and exact alarms need the exact-alarm permission — grant both in system Settings, or reminders may be late
 
 ### 🎨 Calendar Studio
 
-- Design a wall, desk, social or story calendar from **8 original templates**
-- Edit on the page: text, images, shapes, decorations, calendar grids and holiday legends
-- Export to **PDF, PNG or JPEG**, every page at its own paper size
+- Design a wall, desk, social or story calendar from **23 original presets** (Myanmar art: pagoda, lacquer, jade, lotus) — Browse presets, a detail sheet, then a **3-step setup** (Calendar / Theme / Format: page size, bleed, safe margin, output)
+- **Project list** with save/import; the editor pages through **all months** of a project (12 months = 12 pages)
+- Export to **PDF or PNG, one real month-grid page per month** — Myanmar + Western dates, day-type markers and theme colours on every page
+- The 8 built-in templates stay as the custom-design row
 
 ### 🔄 Converter
 
@@ -101,8 +113,9 @@ The interface is in Myanmar and English. Everything works offline — no login, 
 
 ### 🎛️ Personalisation
 
-- Soft Glass (default) and 13 more themes, light and dark
-- Font size slider in Settings (0.85–1.30), applied across the whole app
+- 5 themes + Custom Colours, light and dark, with App Style (Automatic / Clear / Material)
+- **Font screen**: 8 fonts + font size slider (0.85–1.30) with a live Myanmar preview, applied across the whole app
+- **Display Preferences**: Easy Reading (larger, higher-contrast grid text), Grid Layout picker, Week Start (Monday / Sunday) — the month grid follows all three
 - App language and calendar language set separately (Myanmar / English / Zawgyi)
 - Week start, time zone and display options
 - In-house AIO promos only: a slim banner promoting AIO's own products (VPN, Recap Bot, AIO DL Bot, Watching Zone, AIOcut). No AdMob, no third-party ad SDK, no tracking
@@ -113,13 +126,13 @@ The interface is in Myanmar and English. Everything works offline — no login, 
 
 <div align="center">
 
-| Home (Soft Glass) | Day details | Holidays | Views |
+| Home (AIO Gold) | Day details | Holidays | Views |
 | :---: | :---: | :---: | :---: |
-| ![Home](design/home_soft_glass.png) | ![Day details](design/day_detail.png) | ![Holidays](design/holidays.png) | ![Views](design/views.png) |
+| ![Home](test/goldens/home_default.png) | ![Day details](test/goldens/day_detail.png) | ![Holidays](test/goldens/holidays.png) | ![Views](test/goldens/views.png) |
 
-| Converter | Calendar Studio | Settings | Widget |
+| Converter | Calendar Studio | Settings | Studio editor |
 | :---: | :---: | :---: | :---: |
-| ![Converter](design/converter.png) | ![Calendar Studio](design/studio.png) | ![Settings](design/settings.png) | ![Widget](design/widget_today.png) |
+| ![Converter](test/goldens/converter.png) | ![Calendar Studio](test/goldens/studio.png) | ![Settings](test/goldens/settings.png) | ![Studio editor](test/goldens/studio_editor.png) |
 
 </div>
 
@@ -146,8 +159,8 @@ flutter run
 Release APKs and the AAB are built by GitHub Actions (see [`.github/workflows/build.yml`](.github/workflows/build.yml)) — push a tag and they are attached to the GitHub Release automatically:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.4.1
+git push origin v1.4.1
 ```
 
 To build locally instead:
@@ -180,18 +193,18 @@ aio-myanmar-calendar/
 │   ├── main.dart                    # App entry, theme + font scale wiring
 │   ├── models/                      # Calendar day, event, merit entry, day note
 │   ├── services/                    # Calendar engine, settings, notifications,
-│   │                                # widgets, promo + update checks
+│   │                                # widgets, promo + update checks, permissions
 │   ├── screens/                     # Home, Day Detail, Holidays, Events, Views,
 │   │                                # Merit, Notes, Good Days, Studio, Converter,
-│   │                                # Settings, About
-│   ├── themes/                      # 14 palettes, Soft Glass first
+│   │                                # Settings, About, Font, Reminders, Location
+│   ├── themes/                      # 5 palettes + custom colours
 │   ├── widgets/                     # GlassCard, LiveClock, month grid
-│   ├── data/                        # Holidays, promos
+│   ├── data/                        # Holidays, promos, Myanmar townships
 │   └── ads/                         # In-house promo banner (no ad SDK)
 ├── android/                         # App + 4 native widgets (TextClock)
 ├── assets/fonts/                    # The 10 bundled Myanmar fonts
 ├── design/                          # Design previews (mockups)
-├── test/                            # Unit + golden tests (79 tests)
+├── test/                            # Unit + golden tests (461 tests)
 ├── docs/                            # Website — calendar.aiohubpsm.app
 └── .github/workflows/               # build.yml (APK/AAB + Release), pages.yml
 ```
@@ -210,7 +223,7 @@ aio-myanmar-calendar/
 ```bash
 flutter pub get
 flutter analyze                                   # static analysis (0 errors)
-flutter test                                      # every test (79 tests)
+flutter test                                      # every test (461 tests)
 ```
 
 ---
