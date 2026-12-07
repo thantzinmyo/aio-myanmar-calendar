@@ -7,14 +7,13 @@ import '../services/merit_service.dart';
 import '../services/notes_service.dart';
 import '../services/people_service.dart';
 import '../services/settings_service.dart';
-import '../themes/app_themes.dart';
 import '../widgets/glass_card.dart';
 
 /// Privacy & Data (reference: the mCal Settings "Privacy & Data"
 /// section): what is stored, where it lives, backup/restore and
 /// delete-all. Everything is local — no account, no server, nothing
-/// leaves the phone. Note: the .json backup covers events, notes,
-/// merit entries and settings; People are not in the backup yet.
+/// leaves the phone. The .json backup covers events, notes, merit
+/// entries, people and settings.
 class PrivacyScreen extends StatefulWidget {
   const PrivacyScreen({super.key});
 
@@ -64,6 +63,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         eventService: const EventService(),
         notesService: const NotesService(),
         meritService: const MeritService(),
+        peopleService: const PeopleService(),
         settings: settings,
       );
       if (!mounted) return;
@@ -91,14 +91,15 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         eventService: const EventService(),
         notesService: const NotesService(),
         meritService: const MeritService(),
+        peopleService: const PeopleService(),
         settings: settings,
       );
       if (!mounted) return;
       if (summary == null) return; // user cancelled the picker
       _snack(
         settings.isMyanmar
-            ? 'ပြန်သွင်းပြီးပါပြီ — အဖြစ်အပျက် ${summary.events} ခု, မှတ်စု ${summary.notes} ခု, ကုသိုလ် ${summary.merit} ခု'
-            : 'Restored — ${summary.events} events, ${summary.notes} notes, ${summary.merit} merit entries',
+            ? 'ပြန်သွင်းပြီးပါပြီ — အဖြစ်အပျက် ${summary.events} ခု, မှတ်စု ${summary.notes} ခု, ကုသိုလ် ${summary.merit} ခု, လူ ${summary.people} ဦး'
+            : 'Restored — ${summary.events} events, ${summary.notes} notes, ${summary.merit} merit entries, ${summary.people} people',
       );
       await _loadCounts();
     } on BackupException catch (e) {
@@ -155,7 +156,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     return Scaffold(
       appBar: AppBar(

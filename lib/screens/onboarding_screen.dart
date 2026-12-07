@@ -43,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     return Scaffold(
       appBar: AppBar(
@@ -116,7 +116,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         key: key,
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         trailing: selected
-            ? const Icon(Icons.check_circle, color: Colors.green)
+            ? Icon(
+                Icons.check_circle,
+                color: Theme.of(context).colorScheme.secondary,
+              )
             : const Icon(Icons.circle_outlined),
         onTap: onTap,
       ),
@@ -413,7 +416,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   // -------------------------------------------------------------- Summary
   Widget _summaryStep(AppSettings settings, bool my) {
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final appLang = settings.appLanguage == 'en' ? 'English' : 'မြန်မာ';
     final calLang = settings.calendarLanguage == 'en'
         ? 'English'

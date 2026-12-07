@@ -24,6 +24,20 @@ class WhatsNewEntry {
 /// The changelog, newest first. Add a new entry at the top on release.
 const List<WhatsNewEntry> kWhatsNewEntries = <WhatsNewEntry>[
   WhatsNewEntry(
+    version: '1.3.0',
+    date: 'December 2026',
+    headline: 'လပြည့်နေ့ ရက်အရေအတွက် ပြန်ပါပြီ — အရောင်တွေက theme အတိုင်း လိုက်ပြောင်းပြီ၊ အိုင်ကွန်တွေလဲ အသစ်ပြန်လုပ်ပြီ။',
+    points: <String>[
+      'Today ကဒ်မှာ လပြည့်နေ့အထိ X ရက် ရက်အရေအတွက် ပြန်ပါပြီ — ရက်အမျိုးအစား pill နဲ့ အတူတူပြပေးသည်။',
+      'အရောင်အားလုံး theme အတိုင်း လိုက်ပြောင်းပြီ — Hero၊ ဘောင်၊ အောက်ဘက် မီနူး၊ အိုင်ကွန်အားလုံး theme အရောင်နဲ့ ပြသည်။',
+      'အိုင်ကွန်တွေ အသစ်ပြန်လုပ်ပြီ — အောက်ဘက် မီနူး၊ Views၊ Settings မှာ ရောင်စုံ လေးထောင့်အိုင်ကွန်၊ launcher အိုင်ကွန်လဲ ပိုသန့်ရှင်းသွားပြီ။',
+      'Theme မျက်နှာပြင် အသစ် — App ပုံစံ (အလိုအလျောက် / Clear / Material)၊ Theme ပုံစံ (အလင်း / အမှောင် / စနစ်)၊ Theme ၅ ခု + Custom colours (အရောင်တစ်ခု ရွေးရင် အလင်း/အမှောင် ပုံစံ တစ်ခုလုံး ဆင်းသက်လာသည်)။',
+      'Calendar Studio preset gallery — ၂၃ ခု (နံရံ / စားပွဲတင် / ဆိုရှယ် / စတိုရီ / နှစ်ချုပ် × အေးဆေး / နွေးထွေး / ည / ရဲရင့် / အမွေ)၊ ကိုယ်ပိုင်ဒီဇိုင်းနဲ့ ထုတ်လို့ရသေးသည်။',
+      'Settings ကို GENERAL / CALENDAR / OTHERS ဆိုပြီး ပြန်ဖွဲ့စည်းပြီ။',
+      'AI ဗေဒင် Prompt မှာ ဒီနေ့ ရက်ရာဇာ / ပြဿဒါး / ဥပုသ် ပါပြီ။ Backup မှာ လူများ (မွေးနေ့) ပါဝင်ပြီ။',
+    ],
+  ),
+  WhatsNewEntry(
     version: '1.2.1',
     date: 'December 2026',
     headline: '1.2.0 ကို install လုပ်လို့မရတဲ့ ပြဿနာ ပြင်ဆင်ခြင်း။',

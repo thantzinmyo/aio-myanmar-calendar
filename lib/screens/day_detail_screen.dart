@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:myanmar_calendar_dart/ai.dart';
 import 'package:myanmar_calendar_dart/myanmar_calendar_dart.dart'
     hide Holiday;
 import 'package:provider/provider.dart';
@@ -13,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/holidays.dart';
 import '../models/calendar_event.dart';
 import '../models/day_note.dart';
+import '../services/ai_prompt_service.dart';
 import '../services/calendar_service.dart';
 import '../services/day_types.dart';
 import '../services/event_service.dart';
@@ -175,13 +175,8 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
   /// (nakhat, mahabote, astro days, naga head) built by the engine's
   /// AIPromptService, in the current UI language.
   Future<void> _copyAiPrompt(BuildContext context, bool my) async {
-    final complete = MyanmarCalendar.getCompleteDateFor(
-      widget.date.year,
-      widget.date.month,
-      widget.date.day,
-    );
-    final prompt = AIPromptService.generatePrompt(
-      complete,
+    final prompt = buildAiPromptForDay(
+      widget.date,
       language: my ? Language.myanmar : Language.english,
     );
     await Clipboard.setData(ClipboardData(text: prompt));
@@ -198,7 +193,7 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final day = CalendarService.dayFor(widget.date);
     final nextFull = CalendarService.nextFullMoon(widget.date);
@@ -308,12 +303,12 @@ class _DayDetailScreenState extends State<DayDetailScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7C5CF6),
+                      color: theme.accent,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.auto_awesome,
-                      color: Colors.white,
+                      color: theme.textOnSecondary,
                       size: 24,
                     ),
                   ),

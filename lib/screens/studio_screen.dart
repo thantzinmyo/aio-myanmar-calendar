@@ -35,10 +35,14 @@ class _StudioScreenState extends State<StudioScreen> {
   String _title = 'AIO Myanmar Calendar';
   final _previewKey = GlobalKey();
 
+  /// Preset-gallery filters (null = all).
+  StudioPresetSize? _presetSize;
+  StudioPresetMood? _presetMood;
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
     final bg = Color(_template.backgroundColor);
@@ -150,6 +154,18 @@ class _StudioScreenState extends State<StudioScreen> {
                 );
               },
             ),
+          ),
+          const SizedBox(height: 12),
+          _PresetGallery(
+            template: _template,
+            sizeFilter: _presetSize,
+            moodFilter: _presetMood,
+            onSizeFilter: (s) => setState(() => _presetSize = s),
+            onMoodFilter: (m) => setState(() => _presetMood = m),
+            onPresetTap: (preset) => setState(
+              () => _template = StudioTemplate.fromPreset(preset),
+            ),
+            my: my,
           ),
           const SizedBox(height: 12),
           GlassCard(
@@ -288,7 +304,7 @@ class _StudioScreenState extends State<StudioScreen> {
 
   Future<void> _exportPdf(BuildContext context) async {
     final doc = pw.Document();
-    final theme = themeById(context.read<AppSettings>().themeId);
+    final theme = context.read<AppSettings>().currentTheme;
     // The default PDF font (Helvetica) has no Myanmar glyphs, so a
     // Myanmar title exported as tofu/blank. Padauk is bundled with the
     // app — load it so the exported PDF renders Myanmar text.
@@ -334,6 +350,257 @@ class _StudioScreenState extends State<StudioScreen> {
     await Printing.sharePdf(
       bytes: await doc.save(),
       filename: 'aio-calendar-$_year-$_month.pdf',
+    );
+  }
+}
+
+/// Preset gallery (23 original presets): size chips + mood chips filter
+/// the grid; tapping a preset turns it into the active template so the
+/// existing preview / PDF / PNG export works unchanged. The built-in
+/// 8 templates above stay — presets are quick starting points, the
+/// custom design (title, month, template tweaks) stays fully editable.
+class _PresetGallery extends StatelessWidget {
+  final StudioTemplate template;
+  final StudioPresetSize? sizeFilter;
+  final StudioPresetMood? moodFilter;
+  final ValueChanged<StudioPresetSize?> onSizeFilter;
+  final ValueChanged<StudioPresetMood?> onMoodFilter;
+  final ValueChanged<StudioPreset> onPresetTap;
+  final bool my;
+
+  const _PresetGallery({
+    required this.template,
+    required this.sizeFilter,
+    required this.moodFilter,
+    required this.onSizeFilter,
+    required this.onMoodFilter,
+    required this.onPresetTap,
+    required this.my,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = settings.currentTheme;
+    final presets = studioPresetsFiltered(size: sizeFilter, mood: moodFilter);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              my ? 'Preset gallery' : 'Preset gallery',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: theme.accent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${presets.length}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: textOn(theme.accent),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _FilterChip(
+                label: my ? 'အားလုံး' : 'All',
+                selected: sizeFilter == null,
+                onTap: () => onSizeFilter(null),
+              ),
+              ...StudioPresetSize.values.map(
+                (s) => _FilterChip(
+                  label: _sizeLabel(s),
+                  selected: sizeFilter == s,
+                  onTap: () => onSizeFilter(s),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _FilterChip(
+                label: my ? 'အားလုံး' : 'All',
+                selected: moodFilter == null,
+                onTap: () => onMoodFilter(null),
+              ),
+              ...StudioPresetMood.values.map(
+                (m) => _FilterChip(
+                  label: _moodLabel(m),
+                  selected: moodFilter == m,
+                  onTap: () => onMoodFilter(m),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (presets.isEmpty)
+          Text(
+            my ? 'ဒီအမျိုးအစားမှာ preset မရှိပါ' : 'No presets in this filter',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: theme.onSurface.withValues(alpha: 0.7),
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.6,
+            ),
+            itemCount: presets.length,
+            itemBuilder: (_, i) {
+              final p = presets[i];
+              final selected = template.id == 'preset_${p.id}';
+              final bg = Color(p.backgroundColor);
+              final onBg = textOn(bg);
+              return GestureDetector(
+                onTap: () => onPresetTap(p),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: selected
+                          ? theme.accent
+                          : theme.onSurface.withValues(alpha: 0.25),
+                      width: selected ? 3 : 1,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: Color(p.primaryColor),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: Color(p.accentColor),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 6),
+                            Icon(Icons.check_circle, size: 20, color: onBg),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        my ? p.nameMy : p.nameEn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: onBg,
+                        ),
+                      ),
+                      Text(
+                        '${p.sizeLabelMy} | ${p.moodLabelMy}',
+                        style: TextStyle(fontSize: 11, color: onBg),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  String _sizeLabel(StudioPresetSize s) {
+    switch (s) {
+      case StudioPresetSize.wall:
+        return my ? 'နံရံ' : 'Wall';
+      case StudioPresetSize.desk:
+        return my ? 'စားပွဲတင်' : 'Desk';
+      case StudioPresetSize.social:
+        return my ? 'ဆိုရှယ်' : 'Social';
+      case StudioPresetSize.story:
+        return my ? 'စတိုရီ' : 'Story';
+      case StudioPresetSize.annual:
+        return my ? 'နှစ်ချုပ်' : 'Annual';
+    }
+  }
+
+  String _moodLabel(StudioPresetMood m) {
+    switch (m) {
+      case StudioPresetMood.calm:
+        return my ? 'အေးဆေး' : 'Calm';
+      case StudioPresetMood.warm:
+        return my ? 'နွေးထွေး' : 'Warm';
+      case StudioPresetMood.night:
+        return my ? 'ည' : 'Night';
+      case StudioPresetMood.bold:
+        return my ? 'ရဲရင့်' : 'Bold';
+      case StudioPresetMood.heritage:
+        return my ? 'အမွေ' : 'Heritage';
+    }
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<AppSettings>().currentTheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+        selectedColor: theme.accent,
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: selected
+              ? textOn(theme.accent)
+              : theme.onSurface.withValues(alpha: 0.8),
+        ),
+      ),
     );
   }
 }

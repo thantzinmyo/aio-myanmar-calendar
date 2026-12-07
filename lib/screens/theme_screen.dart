@@ -6,6 +6,7 @@ import '../themes/app_themes.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/live_clock.dart';
+import 'custom_colours_screen.dart';
 
 /// Dedicated Theme screen (Settings → Theme).
 ///
@@ -27,7 +28,7 @@ class ThemeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
     final my = settings.isMyanmar;
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBarIcon(),
@@ -38,6 +39,41 @@ class ThemeScreen extends StatelessWidget {
         children: [
           _section(my ? 'အစမ်းကြည့်ရန်' : 'Live preview', [
             _LivePreview(theme: theme, my: my),
+          ]),
+          _section(my ? 'App ပုံစံ' : 'App style', [
+            Text(
+              my
+                  ? 'အလိုအလျောက် — Android မှာ Material၊ iPhone/iPad/Mac/Web မှာ Clear ပုံစံ။ အရောင်နဲ့ အကြောင်းအရာ အတူတူပဲ — ဘားနဲ့ စာရင်းပုံစံပဲ ပြောင်းပါတယ်။'
+                  : 'Automatic is Material on Android and Clear on iPhone, iPad, Mac and web. Colours and content stay the same — only bars, lists and controls change.',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: theme.onSurface.withValues(alpha: 0.85),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: <ButtonSegment<String>>[
+                ButtonSegment(
+                  value: 'automatic',
+                  label: Text(my ? 'အလိုအလျောက်' : 'Automatic'),
+                  icon: const Icon(Icons.auto_awesome),
+                ),
+                ButtonSegment(
+                  value: 'clear',
+                  label: const Text('Clear'),
+                  icon: const Icon(Icons.blur_on),
+                ),
+                ButtonSegment(
+                  value: 'material',
+                  label: const Text('Material'),
+                  icon: const Icon(Icons.layers),
+                ),
+              ],
+              selected: <String>{settings.appStyle},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) =>
+                  settings.setAppStyle(selection.first),
+            ),
           ]),
           _section(my ? 'Theme ပုံစံ' : 'Theme mode', [
             Text(
@@ -103,6 +139,8 @@ class ThemeScreen extends StatelessWidget {
                 );
               }).toList(),
             ),
+            const SizedBox(height: 10),
+            _CustomColoursRow(my: my),
           ]),
         ],
       ),
@@ -125,6 +163,106 @@ class ThemeScreen extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// "Custom colours..." row under the five presets: opens the advanced
+/// editor. Shows the picked accent dot + checkmark when the custom
+/// palette is active. There is no App Icon row — the app ships one
+/// launcher icon and no real icon variants exist (no activity-alias).
+class _CustomColoursRow extends StatelessWidget {
+  final bool my;
+
+  const _CustomColoursRow({required this.my});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    final theme = settings.currentTheme;
+    final selected = paletteOf(settings.themeId) == customPaletteId;
+    final accent = settings.customAccent;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const CustomColoursScreen(),
+        ),
+      ),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: theme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected
+                ? theme.accent
+                : theme.onSurface.withValues(alpha: 0.25),
+            width: selected ? 2.5 : 1,
+          ),
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: accent != null
+                    ? Color(accent)
+                    : theme.onSurface.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.palette,
+                color: accent != null
+                    ? textOn(Color(accent))
+                    : theme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    my ? 'Custom colours...' : 'Custom colours...',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    my
+                        ? 'ကိုယ့်အရောင်ရွေးပြီး အလင်း / အမှောင် ပုံစံပါ ပြောင်းမည်'
+                        : 'Pick your own accent — the light and dark schemes follow it',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.accentText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              CircleAvatar(
+                radius: 11,
+                backgroundColor: theme.accent,
+                child: Icon(
+                  Icons.check,
+                  size: 14,
+                  color: textOn(theme.accent),
+                ),
+              )
+            else
+              Icon(
+                Icons.chevron_right,
+                color: theme.onSurface.withValues(alpha: 0.5),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// One theme as a selectable card, rendered in ITS OWN palette so the

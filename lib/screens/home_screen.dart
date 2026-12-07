@@ -123,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
     final today = CalendarService.dayFor(LiveClock.now());
@@ -177,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          _todayHero(theme, today, my),
+          _todayHero(theme, today, my, settings.useGlass),
           if (kIsWeb && _canInstall) ...[
             const SizedBox(height: 12),
             _installButton(theme, my),
@@ -225,6 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
             showAstrology: settings.showAstrology,
             showWesternDates: settings.showWesternDates,
             showMyanmarDates: settings.showMyanmarDates,
+            useGlass: settings.useGlass,
             onDayTap: (d) {
               setState(() => _selected = d);
               Navigator.of(context).push(
@@ -255,13 +256,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _todayHero(CalendarTheme theme, MyanmarDay today, bool my) {
-    // Hero fill differs by theme (frosted gold for glass, solid primary
-    // otherwise) — hero text must be readable on BOTH. Hardcoded dark
-    // text was unreadable on 7/14 themes (dark primaries: Royal 1.47,
-    // Lacquer 1.74, ...). textOn() picks dark-on-light / white-on-dark.
-    final heroFill =
-        theme.isGlass ? const Color(0xFFD4AF37) : theme.primary;
+  Widget _todayHero(
+    CalendarTheme theme,
+    MyanmarDay today,
+    bool my,
+    bool useGlass,
+  ) {
+    // Hero fill follows the theme's primary colour (gold on AIO Gold,
+    // green on Jade, red on Red...) — the old hardcoded gold fill
+    // stayed gold on every theme while the rest of the UI followed the
+    // palette. Hero text uses textOn() so it reads on every primary.
+    final heroFill = theme.primary;
     final heroText = textOn(heroFill);
     final todayHoliday = today.holidays.isNotEmpty ||
         holidaysOnWestern(LiveClock.now()).isNotEmpty;
@@ -311,9 +316,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        // Day-type pills replace the old "days to full moon" line:
-        // one filled pill per type that applies today (colour-coded,
-        // textOn() text), or a single outline pill on ordinary days.
+        // Day-type pills AND the days-to-full-moon countdown: the
+        // countdown line was dropped in v1.2.0 when the pills arrived
+        // — both belong in the hero (pills say what today IS, the
+        // countdown says when the next full moon comes).
         DayTypePills(
           theme: theme,
           day: today,
@@ -321,11 +327,13 @@ class _HomeScreenState extends State<HomeScreen> {
           heroText: heroText,
           my: my,
         ),
+        const SizedBox(height: 6),
+        _fullMoonCountdown(theme, heroText, my),
       ],
     );
     // Glass is the design language on every palette: frosted hero
     // on all themes (see app_themes.dart).
-    if (theme.isGlass) {
+    if (theme.isGlass && useGlass) {
       return GlassCard(
         color: heroFill,
         child: content,
@@ -337,6 +345,36 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(16),
         child: content,
       ),
+    );
+  }
+
+  /// Days-to-full-moon countdown under the day-type pills:
+  /// "လပြည့်နေ့အထိ X ရက်" (whole days from now, like the old hero
+  /// line and the Moon widget), or "ဒီနေ့ လပြည့်နေ့" on the day
+  /// itself. Hidden only when no full moon is found in 40 days.
+  Widget _fullMoonCountdown(CalendarTheme theme, Color heroText, bool my) {
+    final nextFull = CalendarService.nextFullMoon(LiveClock.now());
+    if (nextFull == null) return const SizedBox.shrink();
+    final days = nextFull.difference(LiveClock.now()).inDays;
+    final String label;
+    if (days <= 0) {
+      label = my ? 'ဒီနေ့ လပြည့်နေ့' : 'Full moon today';
+    } else {
+      label = my ? 'လပြည့်နေ့အထိ $days ရက်' : 'Full moon in $days days';
+    }
+    return Row(
+      children: [
+        Icon(Icons.nightlight_round, size: 14, color: heroText),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: heroText,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 

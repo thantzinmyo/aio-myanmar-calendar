@@ -11,6 +11,7 @@ import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
 import '../utils/date_utils.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/section_icon.dart';
 import '../widgets/live_clock.dart';
 import '../widgets/month_grid.dart';
 import 'day_detail_screen.dart';
@@ -29,6 +30,7 @@ class ViewsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final publicCount = allHolidays
         .where((h) => h.type == HolidayType.public && !h.isVariableDate)
@@ -40,41 +42,41 @@ class ViewsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         children: [
           _sectionTitle(my ? 'Views' : 'Views'),
-          _tile(context, Icons.calendar_view_month, my ? 'နှစ်အလိုက်' : 'Year View',
+          _tile(context, Icons.calendar_view_month, theme.primary, my ? 'နှစ်အလိုက်' : 'Year View',
               my ? '၁၂ လ — ပိတ်ရက်အရေအတွက်နှင့်အတူ' : 'All 12 months with holiday counts',
               () => _open(context, const YearViewScreen())),
-          _tile(context, Icons.view_week, my ? 'အပတ်စဉ်' : 'Week',
+          _tile(context, Icons.view_week, theme.accent, my ? 'အပတ်စဉ်' : 'Week',
               my ? '၇ ရက် — မြန်မာရက် နှင့် လအခြေအနေ' : '7 days with Myanmar dates and moon',
               () => _open(context, const WeekViewScreen())),
-          _tile(context, Icons.calendar_month, my ? 'မြန်မာလ' : 'Myanmar Month',
+          _tile(context, Icons.calendar_month, theme.sabbathColor, my ? 'မြန်မာလ' : 'Myanmar Month',
               my ? 'လဆန်း နှင့် လဆုတ် အလိုက်' : 'By waxing and waning fortnights',
               () => _open(context, const MyanmarMonthViewScreen())),
-          _tile(context, Icons.list_alt, my ? 'Agenda' : 'Agenda',
+          _tile(context, Icons.list_alt, theme.todayColor, my ? 'Agenda' : 'Agenda',
               my ? 'လာမည့် ရက် ၃၀ — ပိတ်ရက်၊ ဥပုသ်၊ လ၊ အဖြစ်အပျက်' : 'Next 30 days: holidays, Sabbath, moon, events',
               () => _open(context, const AgendaViewScreen())),
-          _tile(context, Icons.today, my ? 'နေ့အလိုက် ကြည့်ရန်' : 'Day View',
+          _tile(context, Icons.today, theme.yatyazaColor, my ? 'နေ့အလိုက် ကြည့်ရန်' : 'Day View',
               my ? 'ရက်ရွေးပြီး နေ့အသေးစိတ် ကြည့်ရန်' : 'Pick a date to see its details',
               () => _pickDay(context)),
-          _tile(context, Icons.nights_stay, my ? 'ဝါတွင်း' : 'Buddhist Lent',
+          _tile(context, Icons.nights_stay, theme.pyathadaColor, my ? 'ဝါတွင်း' : 'Buddhist Lent',
               my ? 'ဝါတွင်းကာလ — ဥပုသ် နှင့် လပြည့်များ' : 'Lent days, Sabbaths and full moons',
               () => _open(context, const LentViewScreen())),
-          _tile(context, Icons.cake, my ? 'လူများ' : 'People',
+          _tile(context, Icons.cake, theme.holidayColor, my ? 'လူများ' : 'People',
               my ? 'မွေးနေ့များ၊ အသက်နှင့် မွေးဖွားရာဇာ' : 'Birthdays, ages and birth signs',
               () => _open(context, const PeopleScreen())),
-          _tile(context, Icons.volunteer_activism, my ? 'ကုသိုလ် မှတ်တမ်း' : 'Merit diary',
+          _tile(context, Icons.volunteer_activism, theme.sabbathColor, my ? 'ကုသိုလ် မှတ်တမ်း' : 'Merit diary',
               my ? 'လှူဒါန်းမှု၊ သီလ၊ တရားထိုင်မှတ်တမ်း' : 'Donations, precepts, meditation log',
               () => _open(context, const MeritScreen())),
-          _tile(context, Icons.note_alt, my ? 'မှတ်စုများ' : 'Notes',
+          _tile(context, Icons.note_alt, theme.accent, my ? 'မှတ်စုများ' : 'Notes',
               my ? 'နေ့စွဲ အလိုက် မှတ်စုများ' : 'Notes attached to dates',
               () => _open(context, const NotesScreen())),
           const SizedBox(height: 16),
           _sectionTitle(my ? 'Explore' : 'Explore'),
-          _tile(context, Icons.celebration, my ? 'ပိတ်ရက်များ' : 'Holidays',
+          _tile(context, Icons.celebration, theme.holidayColor, my ? 'ပိတ်ရက်များ' : 'Holidays',
               my
                   ? 'အများပြည်သူ ပိတ်ရက် $publicCount ရက်'
                   : '$publicCount public holidays',
               () => _open(context, const HolidaysScreen())),
-          _tile(context, Icons.star, my ? 'ရက်ကောင်းများ' : 'Good days',
+          _tile(context, Icons.star, theme.yatyazaColor, my ? 'ရက်ကောင်းများ' : 'Good days',
               my
                   ? 'လာမည့် ရက် ၃၀ တွင် ရက်ရာဇာ $goodCount ရက်'
                   : '$goodCount yatyaza days in the next 30 days',
@@ -113,17 +115,15 @@ class ViewsScreen extends StatelessWidget {
   Widget _tile(
     BuildContext context,
     IconData icon,
+    Color color,
     String title,
     String subtitle,
     VoidCallback onTap,
   ) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final content = ListTile(
-      leading: CircleAvatar(
-        backgroundColor: theme.accent,
-        child: Icon(icon, color: textOn(theme.accent)),
-      ),
+      leading: SectionIcon(color: color, icon: icon),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(
         subtitle,
@@ -136,7 +136,7 @@ class ViewsScreen extends StatelessWidget {
           color: theme.onSurface.withValues(alpha: 0.85)),
       onTap: onTap,
     );
-    if (theme.isGlass) {
+    if (theme.isGlass && settings.useGlass) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: GlassCard(padding: EdgeInsets.zero, child: content),
@@ -156,7 +156,7 @@ class WeekViewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final now = LiveClock.now();
     final startOffset = (now.weekday - settings.weekStart + 7) % 7;
@@ -182,15 +182,9 @@ class WeekViewScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             color: isToday ? theme.primary : null,
             child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: theme.accent,
-                child: Text(
-                  '${d.day}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: textOn(theme.accent),
-                  ),
-                ),
+              leading: SectionNumber(
+                color: theme.accent,
+                text: '${d.day}',
               ),
               title: Text(
                 '${my ? weekdayMy[weekdayIndex] : weekdayEn[weekdayIndex]} — ${day.formattedMyanmar.isNotEmpty ? day.formattedMyanmar : '${day.myanmarYear} ${myanmarMonthNamesMy[day.myanmarMonth - 1]} ${day.myanmarDay} ရက်'}',
@@ -265,7 +259,7 @@ class MyanmarMonthViewScreen extends StatelessWidget {
   Widget _fortnight(
       BuildContext context, String title, List<MyanmarDay> days, bool my) {
     // Contrast pass: "today" cells sit on the primary fill.
-    final calTheme = themeById(context.read<AppSettings>().themeId);
+    final calTheme = context.read<AppSettings>().currentTheme;
     final onFill = textOn(calTheme.primary);
     final onSurface = calTheme.onSurface;
     return Column(
@@ -436,17 +430,9 @@ class _AgendaViewScreenState extends State<AgendaViewScreen> {
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: EdgeInsets.zero,
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              themeById(settings.themeId).accent,
-                          child: Text(
-                            '${r.date.day}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: textOn(
-                                  themeById(settings.themeId).accent),
-                            ),
-                          ),
+                        leading: SectionNumber(
+                          color: settings.currentTheme.accent,
+                          text: '${r.date.day}',
                         ),
                         title: Text(
                           r.labels.join(' | '),
@@ -457,7 +443,7 @@ class _AgendaViewScreenState extends State<AgendaViewScreen> {
                           '${r.day.formattedMyanmar.isNotEmpty ? r.day.formattedMyanmar : ''}',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: themeById(settings.themeId)
+                            color: settings.currentTheme
                                 .onSurface
                                 .withValues(alpha: 0.85),
                           ),
@@ -550,7 +536,7 @@ class _YearViewScreenState extends State<YearViewScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final now = LiveClock.now();
     return Scaffold(
@@ -673,7 +659,7 @@ class MonthViewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final layout = allGridLayouts.firstWhere(
       (l) => l.style == GridLayoutStyle.almanac,
@@ -779,7 +765,7 @@ class _LentViewScreenState extends State<LentViewScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final my = settings.isMyanmar;
     final lent = lentPeriod(_year);
     final days = lent.end.difference(lent.start).inDays + 1;
@@ -878,17 +864,11 @@ class _LentViewScreenState extends State<LentViewScreen> {
             return ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: CircleAvatar(
-                radius: 16,
-                backgroundColor: theme.accent,
-                child: Text(
-                  '${d.day}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: textOn(theme.accent),
-                  ),
-                ),
+              leading: SectionNumber(
+                color: theme.accent,
+                text: '${d.day}',
+                size: 32,
+                fontSize: 12,
               ),
               title: Text(
                 formatWestern(d),
