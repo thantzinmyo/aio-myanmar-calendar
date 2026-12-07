@@ -21,6 +21,7 @@ import '../models/merit_entry.dart';
 import 'event_service.dart';
 import 'merit_service.dart';
 import 'notes_service.dart';
+import 'people_service.dart';
 import 'platform_file.dart';
 import 'settings_service.dart';
 
@@ -48,6 +49,10 @@ class BackupData {
   final List<CalendarEvent> events;
   final List<DayNote> notes;
   final List<MeritEntry> merit;
+
+  /// People (birthdays) — added in v1.3.0. Old backups have no
+  /// `people` key and parse to an empty list.
+  final List<Person> people;
   final BackupReminders reminders;
 
   /// Entries that were present but too broken to read (skipped).
@@ -57,6 +62,7 @@ class BackupData {
     required this.events,
     required this.notes,
     required this.merit,
+    this.people = const <Person>[],
     required this.reminders,
     this.skippedEntries = 0,
   });
@@ -122,12 +128,14 @@ class BackupImportSummary {
   final int events;
   final int notes;
   final int merit;
+  final int people;
   final int skipped;
 
   const BackupImportSummary({
     required this.events,
     required this.notes,
     required this.merit,
+    this.people = 0,
     this.skipped = 0,
   });
 }
@@ -144,6 +152,7 @@ class BackupService {
     required List<CalendarEvent> events,
     required List<DayNote> notes,
     required List<MeritEntry> merit,
+    List<Person> people = const <Person>[],
     required BackupReminders reminders,
     DateTime? exportedAt,
   }) {
@@ -156,6 +165,7 @@ class BackupService {
         'events': events.map((e) => e.toJson()).toList(),
         'notes': notes.map((n) => n.toJson()).toList(),
         'merit': merit.map((e) => e.toJson()).toList(),
+        'people': people.map((p) => p.toJson()).toList(),
         'reminders': reminders.toJson(),
       },
     };
@@ -235,6 +245,7 @@ class BackupService {
       events: readList<CalendarEvent>(data['events'], CalendarEvent.fromJson),
       notes: readList<DayNote>(data['notes'], DayNote.fromJson),
       merit: readList<MeritEntry>(data['merit'], MeritEntry.fromJson),
+      people: readList<Person>(data['people'], Person.fromJson),
       reminders: reminders,
       skippedEntries: skipped,
     );
@@ -254,15 +265,18 @@ class BackupService {
     required EventService eventService,
     required NotesService notesService,
     required MeritService meritService,
+    required PeopleService peopleService,
     required AppSettings settings,
   }) async {
     final events = await eventService.loadAll();
     final notes = await notesService.loadAll();
     final merit = await meritService.loadAll();
+    final people = await peopleService.loadAll();
     final doc = buildBackupJson(
       events: events,
       notes: notes,
       merit: merit,
+      people: people,
       reminders: BackupReminders(
         holidayEnabled: settings.holidayReminderEnabled,
         holidayHour: settings.holidayReminderHour,
@@ -292,15 +306,16 @@ class BackupService {
       text:
           'AIO Myanmar Calendar backup — '
           '${events.length} events, ${notes.length} notes, '
-          '${merit.length} merit entries.',
+          '${merit.length} merit entries, ${people.length} people.',
     );
     return path;
   }
 
   // ------------------------------------------------------------------
   // Import: let the user pick a .json file, validate, restore.
-  // Restoring REPLACES the current events, notes and merit entries
-  // with the backup's contents; reminder settings are applied too.
+  // Restoring REPLACES the current events, notes, merit entries and
+  // people with the backup's contents; reminder settings are applied
+  // too.
   // Callers should re-schedule reminders after a successful import.
   // ------------------------------------------------------------------
 
@@ -311,6 +326,7 @@ class BackupService {
     required EventService eventService,
     required NotesService notesService,
     required MeritService meritService,
+    required PeopleService peopleService,
     required AppSettings settings,
   }) async {
     final files = await FilePicker.pickFiles(
@@ -331,6 +347,7 @@ class BackupService {
     await eventService.saveAll(data.events);
     await notesService.saveAll(data.notes);
     await meritService.saveAll(data.merit);
+    await peopleService.saveAll(data.people);
     final r = data.reminders;
     await settings.setHolidayReminder(r.holidayEnabled);
     await settings.setHolidayReminderTime(r.holidayHour, r.holidayMinute);
@@ -341,6 +358,7 @@ class BackupService {
       events: data.events.length,
       notes: data.notes.length,
       merit: data.merit.length,
+      people: data.people.length,
       skipped: data.skippedEntries,
     );
   }

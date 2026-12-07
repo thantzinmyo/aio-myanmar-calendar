@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../themes/app_themes.dart';
@@ -20,7 +22,10 @@ class AppSettings extends ChangeNotifier {
   static const _kAppLanguage = 'app_language'; // 'my' | 'en'
   static const _kCalendarLanguage = 'calendar_language'; // 'my' | 'en' | 'zawgyi'
   static const _kWeekStart = 'week_start'; // 0 = Sunday, 1 = Monday
-  static const _kCustomPrimary = 'custom_primary';
+  static const _kCustomAccent = 'custom_accent'; // picked accent ARGB int
+  static const _kCustomPrimary = 'custom_primary'; // legacy accent key
+  static const _kCustomRoles = 'custom_roles_json'; // role overrides JSON
+  static const _kAppStyle = 'app_style'; // 'automatic' | 'clear' | 'material'
   static const _kNotifications = 'notifications_enabled';
   static const _kOnboarded = 'onboarded';
   static const _kUpdateCheckUrl = 'update_check_url';
@@ -68,7 +73,18 @@ class AppSettings extends ChangeNotifier {
   String appLanguage = 'my';
   String calendarLanguage = 'my';
   int weekStart = 1; // Monday
-  int? customPrimary;
+  /// Custom-colours accent (picked colour, ARGB int). Null = no custom
+  /// theme; the five built-in palettes apply instead.
+  int? customAccent;
+  /// Custom-colours Advanced role overrides, by role key
+  /// (primary/accent/today/sabbath/holiday/yatyaza/pyathada/surface/
+  /// onSurface/background/onPrimary/onSecondary/onTertiary/onError).
+  /// Empty = every role derives from the accent.
+  Map<String, int> customRoles = <String, int>{};
+  /// App style: 'automatic' (Material on Android, Clear on
+  /// iPhone/iPad/Mac/web), 'clear' (frosted glass everywhere) or
+  /// 'material' (solid Material bars/lists everywhere).
+  String appStyle = 'automatic';
   bool notificationsEnabled = true;
   bool onboarded = false;
   String updateCheckUrl = '';
@@ -119,7 +135,12 @@ class AppSettings extends ChangeNotifier {
     appLanguage = p.getString(_kAppLanguage) ?? 'my';
     calendarLanguage = p.getString(_kCalendarLanguage) ?? 'my';
     weekStart = p.getInt(_kWeekStart) ?? 1;
-    customPrimary = p.getInt(_kCustomPrimary);
+    customAccent = p.getInt(_kCustomAccent) ?? p.getInt(_kCustomPrimary);
+    customRoles = _decodeRoles(p.getString(_kCustomRoles));
+    appStyle = p.getString(_kAppStyle) ?? 'automatic';
+    if (appStyle != 'clear' && appStyle != 'material') {
+      appStyle = 'automatic';
+    }
     notificationsEnabled = p.getBool(_kNotifications) ?? true;
     onboarded = p.getBool(_kOnboarded) ?? false;
     updateCheckUrl = p.getString(_kUpdateCheckUrl) ?? '';
@@ -138,6 +159,94 @@ class AppSettings extends ChangeNotifier {
     showWesternDates = p.getBool(_kShowWesternDates) ?? true;
     showMyanmarDates = p.getBool(_kShowMyanmarDates) ?? true;
     notifyListeners();
+  }
+
+  /// The theme actually in effect: the picked custom-colours theme
+  /// when the current palette is 'custom' and an accent is stored,
+  /// otherwise the built-in palette variant for [themeId].
+  CalendarTheme get currentTheme {
+    if (paletteOf(themeId) == customPaletteId && customAccent != null) {
+      return customThemeFrom(
+        accent: Color(customAccent!),
+        dark: themeId == 'custom_dark',
+        roles: customRoles.map(
+          (key, value) => MapEntry(key, Color(value)),
+        ),
+      );
+    }
+    return themeById(themeId);
+  }
+
+  /// Whether the frosted-glass look applies: Clear style always,
+  /// Material style never, Automatic follows the platform (Material
+  /// on Android, Clear on iPhone/iPad/Mac/web).
+  bool get useGlass {
+    if (appStyle == 'clear') return true;
+    if (appStyle == 'material') return false;
+    // Automatic: Material on Android, Clear everywhere else.
+    if (kIsWeb) return true;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+      case TargetPlatform.fuchsia:
+        return false;
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+        return true;
+    }
+  }
+
+  Future<void> setAppStyle(String v) async {
+    appStyle = (v == 'clear' || v == 'material') ? v : 'automatic';
+    await _save(_kAppStyle, appStyle);
+  }
+
+  /// Pick a custom accent colour: the whole scheme re-derives from it
+  /// and any Advanced role overrides are reset (a new accent starts
+  /// from its own derived roles).
+  Future<void> setCustomAccent(int? v) async {
+    customAccent = v;
+    customRoles = <String, int>{};
+    final p = _prefs ?? await SharedPreferences.getInstance();
+    _prefs = p;
+    if (v == null) {
+      await p.remove(_kCustomAccent);
+      await p.remove(_kCustomPrimary);
+    } else {
+      await p.setInt(_kCustomAccent, v);
+    }
+    await p.remove(_kCustomRoles);
+    notifyListeners();
+  }
+
+  /// Override one Advanced role colour (does not reset the others).
+  Future<void> setCustomRole(String role, int value) async {
+    customRoles = Map<String, int>.from(customRoles)..[role] = value;
+    await _save(_kCustomRoles, jsonEncode(customRoles));
+  }
+
+  /// Clear all Advanced role overrides (back to accent-derived roles).
+  Future<void> clearCustomRoles() async {
+    customRoles = <String, int>{};
+    await _prefs?.remove(_kCustomRoles);
+    notifyListeners();
+  }
+
+  static Map<String, int> _decodeRoles(String? raw) {
+    if (raw == null || raw.isEmpty) return <String, int>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return <String, int>{};
+      final out = <String, int>{};
+      decoded.forEach((key, value) {
+        final n = value is int ? value : int.tryParse('$value');
+        if (key is String && n != null) out[key] = n;
+      });
+      return out;
+    } catch (_) {
+      return <String, int>{};
+    }
   }
 
   Future<void> _save(String key, Object value) async {
@@ -278,7 +387,9 @@ class AppSettings extends ChangeNotifier {
     appLanguage = 'my';
     calendarLanguage = 'my';
     weekStart = 1;
-    customPrimary = null;
+    customAccent = null;
+    customRoles = <String, int>{};
+    appStyle = 'automatic';
     notificationsEnabled = true;
     fontFamily = 'Padauk';
     fontScale = 1.0;
@@ -308,6 +419,9 @@ class AppSettings extends ChangeNotifier {
       _kAppLanguage,
       _kCalendarLanguage,
       _kWeekStart,
+      _kCustomAccent,
+      _kCustomRoles,
+      _kAppStyle,
       _kCustomPrimary,
       _kNotifications,
       _kFontFamily,
@@ -354,15 +468,9 @@ class AppSettings extends ChangeNotifier {
     await _save(_kWeekStart, v);
   }
 
-  Future<void> setCustomPrimary(int? v) async {
-    customPrimary = v;
-    if (v == null) {
-      await _prefs?.remove(_kCustomPrimary);
-    } else {
-      await _save(_kCustomPrimary, v);
-    }
-    notifyListeners();
-  }
+  /// Backwards-compatible name for [setCustomAccent]: the stored
+  /// value is the picked accent colour.
+  Future<void> setCustomPrimary(int? v) async => setCustomAccent(v);
 
   Future<void> setNotifications(bool v) async {
     notificationsEnabled = v;

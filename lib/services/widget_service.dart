@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/holidays.dart';
@@ -110,7 +111,21 @@ class WidgetService {
     if (kIsWeb) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final theme = themeById(prefs.getString('theme_id') ?? 'aio_gold');
+      final themeId = prefs.getString('theme_id') ?? 'aio_gold';
+      final CalendarTheme theme;
+      if (paletteOf(themeId) == customPaletteId) {
+        final accent = prefs.getInt('custom_accent');
+        if (accent != null) {
+          theme = customThemeFrom(
+            accent: Color(accent),
+            dark: themeId == 'custom_dark',
+          );
+        } else {
+          theme = themeById(themeId);
+        }
+      } else {
+        theme = themeById(themeId);
+      }
       final colours = themeColourMap(theme);
       for (final entry in colours.entries) {
         await HomeWidget.saveWidgetData<int>(entry.key, entry.value);
