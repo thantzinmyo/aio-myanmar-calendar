@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/myanmar_locations.dart';
 import '../themes/app_themes.dart';
 import 'widget_service.dart';
 
@@ -46,6 +47,7 @@ class AppSettings extends ChangeNotifier {
   static const _kShowAstrology = 'show_astrology';
   static const _kShowWesternDates = 'show_western_dates';
   static const _kShowMyanmarDates = 'show_myanmar_dates';
+  static const _kLocationId = 'location_id'; // picked town id, default 'yangon'
 
   /// Font-size scale bounds and presets (Small / Normal / Large / XL).
   static const double minFontScale = 0.85;
@@ -103,6 +105,12 @@ class AppSettings extends ChangeNotifier {
   bool showAstrology = true;
   bool showWesternDates = true;
   bool showMyanmarDates = true;
+  // Picked town id (see lib/data/myanmar_locations.dart). Nothing in
+  // the app consumes coordinates yet — all Myanmar-date math is
+  // location-independent and the timezone is fixed UTC+6:30 — so this
+  // is stored now for future moon / sun use, and shown on the
+  // Settings Location row.
+  String locationId = 'yangon';
 
   SharedPreferences? _prefs;
 
@@ -158,6 +166,7 @@ class AppSettings extends ChangeNotifier {
     showAstrology = p.getBool(_kShowAstrology) ?? true;
     showWesternDates = p.getBool(_kShowWesternDates) ?? true;
     showMyanmarDates = p.getBool(_kShowMyanmarDates) ?? true;
+    locationId = p.getString(_kLocationId) ?? 'yangon';
     notifyListeners();
   }
 
@@ -373,6 +382,18 @@ class AppSettings extends ChangeNotifier {
     await _save(_kShowMyanmarDates, v);
   }
 
+  /// The picked town, resolved from [locationId]. A stale / unknown
+  /// stored id falls back to Yangon — the picker never shows nothing.
+  MyanmarLocation get currentLocation =>
+      locationById(locationId) ?? locationById('yangon')!;
+
+  /// Pick a town: persists the id and notifies listeners so the
+  /// Settings row redraws at once.
+  Future<void> setLocationId(String id) async {
+    locationId = id;
+    await _save(_kLocationId, id);
+  }
+
   /// Reset every preference to its fresh-install default (used by
   /// Settings → Reset All Settings). The onboarding flag is kept so a
   /// reset does not force the first-run tour again.
@@ -406,6 +427,7 @@ class AppSettings extends ChangeNotifier {
     showAstrology = true;
     showWesternDates = true;
     showMyanmarDates = true;
+    locationId = 'yangon';
     final p = _prefs ?? await SharedPreferences.getInstance();
     _prefs = p;
     for (final key in <String>[
@@ -438,6 +460,7 @@ class AppSettings extends ChangeNotifier {
       _kShowAstrology,
       _kShowWesternDates,
       _kShowMyanmarDates,
+      _kLocationId,
       _kUpdateCheckUrl,
     ]) {
       await p.remove(key);

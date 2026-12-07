@@ -24,11 +24,11 @@ const String kFallbackRepo = 'thantzinmyo/aio-myanmar-calendar';
 
 /// The version this build reports when checking for updates.
 /// Bump together with pubspec.yaml on every release.
-const String kAppVersion = '1.3.0';
+const String kAppVersion = '1.4.0';
 
 /// The build number this build reports when checking for updates.
 /// Bump together with pubspec.yaml on every release.
-const int kAppBuildNumber = 7;
+const int kAppBuildNumber = 10;
 
 /// SharedPreferences key holding the version whose auto-shown update
 /// dialog the user dismissed without downloading. The automatic

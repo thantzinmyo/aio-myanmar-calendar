@@ -79,6 +79,27 @@ class EventService {
     return result;
   }
 
+  /// The earliest calendar day any saved event covers — its [start]
+  /// day or any of its [CalendarEvent.extraDates], whichever is
+  /// first. Null when no events are saved. The Events day strip
+  /// scrolls back to this day so past events stay reachable.
+  Future<DateTime?> earliestEventDate() async {
+    final List<CalendarEvent> events = await loadAll();
+    DateTime? earliest;
+    for (final CalendarEvent event in events) {
+      for (final DateTime d in <DateTime>[
+        event.start,
+        ...event.extraDates,
+      ]) {
+        final DateTime day = DateTime(d.year, d.month, d.day);
+        if (earliest == null || day.isBefore(earliest)) {
+          earliest = day;
+        }
+      }
+    }
+    return earliest;
+  }
+
   /// Events with at least one occurrence in the [days] days starting
   /// at [from] (inclusive), sorted by their first occurrence in that
   /// window.
