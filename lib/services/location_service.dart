@@ -18,7 +18,7 @@ import '../data/myanmar_locations.dart';
 /// The nearest town to [lat]/[lng], by haversine distance.
 ///
 /// Every entry in [myanmarLocations] is a candidate; the list is
-/// small (~100 towns) so a straight scan is plenty fast.
+/// small (~330 towns) so a straight scan is plenty fast.
 MyanmarLocation nearestLocation(double lat, double lng) {
   MyanmarLocation best = myanmarLocations.first;
   var bestKm = double.infinity;

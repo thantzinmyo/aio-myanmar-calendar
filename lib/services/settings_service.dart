@@ -10,6 +10,15 @@ import '../data/myanmar_locations.dart';
 import '../themes/app_themes.dart';
 import 'widget_service.dart';
 
+/// Canonical week-start encoding is [DateTime.weekday] (1 = Monday,
+/// 7 = Sunday). A stored 0 (the old Sunday encoding) normalises to
+/// Sunday; any other out-of-range value falls back to Monday.
+int _normalizeWeekStart(int v) {
+  if (v == 0 || v == DateTime.sunday) return DateTime.sunday;
+  if (v >= DateTime.monday && v <= DateTime.saturday) return v;
+  return DateTime.monday;
+}
+
 /// Persisted user preferences. No account, no backend — everything local.
 class AppSettings extends ChangeNotifier {
   static const _kThemeId = 'theme_id';
@@ -22,7 +31,7 @@ class AppSettings extends ChangeNotifier {
   static const _kPreferShanYear = 'prefer_shan_year'; // show Shan year first
   static const _kAppLanguage = 'app_language'; // 'my' | 'en'
   static const _kCalendarLanguage = 'calendar_language'; // 'my' | 'en' | 'zawgyi'
-  static const _kWeekStart = 'week_start'; // 0 = Sunday, 1 = Monday
+  static const _kWeekStart = 'week_start'; // DateTime.weekday: 1 = Mon, 7 = Sun
   static const _kCustomAccent = 'custom_accent'; // picked accent ARGB int
   static const _kCustomPrimary = 'custom_primary'; // legacy accent key
   static const _kCustomRoles = 'custom_roles_json'; // role overrides JSON
@@ -142,7 +151,7 @@ class AppSettings extends ChangeNotifier {
     preferShanYear = p.getBool(_kPreferShanYear) ?? false;
     appLanguage = p.getString(_kAppLanguage) ?? 'my';
     calendarLanguage = p.getString(_kCalendarLanguage) ?? 'my';
-    weekStart = p.getInt(_kWeekStart) ?? 1;
+    weekStart = _normalizeWeekStart(p.getInt(_kWeekStart) ?? 1);
     customAccent = p.getInt(_kCustomAccent) ?? p.getInt(_kCustomPrimary);
     customRoles = _decodeRoles(p.getString(_kCustomRoles));
     appStyle = p.getString(_kAppStyle) ?? 'automatic';
@@ -487,8 +496,10 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> setWeekStart(int v) async {
-    weekStart = v;
-    await _save(_kWeekStart, v);
+    // Canonical encoding is DateTime.weekday (1 = Monday, 7 = Sunday);
+    // a stored 0 (the old Sunday encoding) normalises to Sunday.
+    weekStart = _normalizeWeekStart(v);
+    await _save(_kWeekStart, weekStart);
   }
 
   /// Backwards-compatible name for [setCustomAccent]: the stored

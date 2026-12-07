@@ -24,3 +24,12 @@ Future<String> saveBytesToTempFile(
 Future<void> shareFile(String path, {String? text}) async {
   await Share.shareXFiles([XFile(path)], text: text);
 }
+
+/// Opens the system share sheet for several files at once (e.g. one
+/// PNG per project month).
+Future<void> shareFiles(List<String> paths, {String? text}) async {
+  await Share.shareXFiles(
+    paths.map((p) => XFile(p)).toList(),
+    text: text,
+  );
+}

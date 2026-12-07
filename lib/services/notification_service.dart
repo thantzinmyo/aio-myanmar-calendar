@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/holidays.dart';
+import 'calendar_service.dart';
+import 'settings_service.dart';
+
 /// Local notifications only — holiday and event reminders, no server.
 ///
 /// `flutter_local_notifications` has no web implementation, so every
@@ -291,5 +295,41 @@ class ReminderScheduler {
     } else {
       await NotificationService.cancel(moonReminderId);
     }
+  }
+
+  /// Re-schedules holiday / Sabbath / full-moon reminders from the
+  /// current [AppSettings] (used by the Reminders screen after any
+  /// toggle/time change, and by Privacy after a backup restore, which
+  /// may have replaced the reminder settings). Moved here from
+  /// Settings so both screens share the one implementation.
+  static Future<void> rescheduleFromSettings(AppSettings settings) async {
+    final now = DateTime.now();
+    DateTime nextHoliday() {
+      for (var i = 1; i < 400; i++) {
+        final d = DateTime(now.year, now.month, now.day + i);
+        if (holidaysOnWestern(d).isNotEmpty) return d;
+      }
+      return DateTime(now.year + 1, 1, 1);
+    }
+
+    await scheduleAll(
+      holidayEnabled: settings.holidayReminderEnabled,
+      holidayHour: settings.holidayReminderHour,
+      holidayMinute: settings.holidayReminderMinute,
+      sabbathEnabled: settings.sabbathReminderEnabled,
+      sabbathHour: settings.sabbathReminderHour,
+      sabbathMinute: settings.sabbathReminderMinute,
+      moonEnabled: settings.moonReminderEnabled,
+      nextHolidayDate: nextHoliday,
+      nextSabbathDate: () =>
+          CalendarService.nextSabbath(now) ?? now.add(const Duration(days: 7)),
+      nextFullMoonDate: () =>
+          CalendarService.nextFullMoon(now) ??
+          now.add(const Duration(days: 15)),
+      holidayName: (d) {
+        final found = holidaysOnWestern(d);
+        return found.isEmpty ? 'ပိတ်ရက်' : found.first.nameMy;
+      },
+    );
   }
 }

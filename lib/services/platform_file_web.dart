@@ -31,3 +31,6 @@ Future<String> saveBytesToTempFile(
 
 /// No-op on web: the download above already handed the file over.
 Future<void> shareFile(String path, {String? text}) async {}
+
+/// No-op on web: each save above already triggered its own download.
+Future<void> shareFiles(List<String> paths, {String? text}) async {}
