@@ -8,7 +8,35 @@ enum EventRepeat { none, daily, weekly, monthly, yearly }
 enum EventCategory { personal, work, study, religious, family, health, other }
 
 /// How important the event is.
-enum EventPriority { low, normal, high }
+enum EventPriority { low, normal, high, urgent }
+
+/// The five form categories and their colours (ARGB ints — the model
+/// stays pure Dart, so the UI wraps them in [Color]).
+///
+/// Chosen to be distinct and readable as dots, bars and filled chips
+/// on both light and dark surfaces:
+/// personal blue, work purple, study brown, religious gold,
+/// family green, health teal, other slate.
+const Map<EventCategory, int> categoryColorValues = <EventCategory, int>{
+  EventCategory.personal: 0xFF1976D2,
+  EventCategory.work: 0xFF7B1FA2,
+  EventCategory.study: 0xFF8D6E63,
+  EventCategory.religious: 0xFFB8860B,
+  EventCategory.family: 0xFF2E7D32,
+  EventCategory.health: 0xFF00897B,
+  EventCategory.other: 0xFF78909C,
+};
+
+/// The five categories the New Event form offers (single-select chips).
+/// `study` and `other` still exist in the model for older saved events
+/// but are not offered as form choices.
+const List<EventCategory> formCategories = <EventCategory>[
+  EventCategory.personal,
+  EventCategory.work,
+  EventCategory.religious,
+  EventCategory.family,
+  EventCategory.health,
+];
 
 /// A user-created calendar event.
 ///
@@ -35,6 +63,14 @@ class CalendarEvent {
   int reminderMinutesBefore;
   bool hasReminder;
 
+  /// True when the event lasts the whole day (no start/end time).
+  /// Older saved events have no key and load as false (timed).
+  bool isAllDay;
+
+  /// Per-event colour override (ARGB int). Null means "follow the
+  /// category colour" ([categoryColorValues]).
+  int? colorValue;
+
   CalendarEvent({
     required this.id,
     required this.title,
@@ -53,6 +89,8 @@ class CalendarEvent {
     List<String>? tags,
     this.reminderMinutesBefore = 15,
     this.hasReminder = false,
+    this.isAllDay = false,
+    this.colorValue,
   })  : weekdays = weekdays ?? <int>[],
         extraDates = extraDates ?? <DateTime>[],
         skippedDates = skippedDates ?? <DateTime>[],
@@ -83,6 +121,8 @@ class CalendarEvent {
       'tags': tags,
       'reminderMinutesBefore': reminderMinutesBefore,
       'hasReminder': hasReminder,
+      'isAllDay': isAllDay,
+      'colorValue': colorValue,
     };
   }
 
@@ -174,6 +214,11 @@ class CalendarEvent {
           ? json['reminderMinutesBefore'] as int
           : int.tryParse('${json['reminderMinutesBefore']}') ?? 15,
       hasReminder: json['hasReminder'] == true,
+      // Migration-safe: old JSON has neither key.
+      isAllDay: json['isAllDay'] == true,
+      colorValue: json['colorValue'] is int
+          ? json['colorValue'] as int
+          : int.tryParse('${json['colorValue']}'),
     );
   }
 
@@ -195,6 +240,9 @@ class CalendarEvent {
     List<String>? tags,
     int? reminderMinutesBefore,
     bool? hasReminder,
+    bool? isAllDay,
+    int? colorValue,
+    bool clearColorValue = false,
   }) {
     return CalendarEvent(
       id: id ?? this.id,
@@ -215,8 +263,16 @@ class CalendarEvent {
       reminderMinutesBefore:
           reminderMinutesBefore ?? this.reminderMinutesBefore,
       hasReminder: hasReminder ?? this.hasReminder,
+      isAllDay: isAllDay ?? this.isAllDay,
+      colorValue:
+          clearColorValue ? null : (colorValue ?? this.colorValue),
     );
   }
+
+  /// The colour this event displays with: the per-event override when
+  /// set, otherwise its category colour.
+  int get effectiveColorValue =>
+      colorValue ?? categoryColorValues[category] ?? 0xFF78909C;
 
   // ------------------------------------------------------------------
   // Repeat expansion
