@@ -21,9 +21,11 @@ import 'merit_screen.dart';
 import 'notes_screen.dart';
 import 'people_screen.dart';
 
-/// Views hub (like the reference app's Views screen): Week, Myanmar
-/// Month, Agenda, Day View, Merit diary, Notes; Explore: Holidays,
-/// Good days. Reached from Home — the bottom nav keeps its 6 tabs.
+/// Views hub (like the reference app's Views screen): CALENDAR section
+/// (Year View, Week, Myanmar Month, Agenda, Day View, Buddhist Lent,
+/// People, Merit diary, Notes); EXPLORE section (Holidays with its
+/// count badge, Good days). A bottom-nav tab since v1.4.0 — reached
+/// from Home through the Views tab, not the AppBar.
 class ViewsScreen extends StatelessWidget {
   const ViewsScreen({super.key});
 
@@ -41,7 +43,7 @@ class ViewsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          _sectionTitle(my ? 'Views' : 'Views'),
+          _sectionTitle(my ? 'ပြက္ခဒိန်' : 'CALENDAR'),
           _tile(context, Icons.calendar_view_month, theme.primary, my ? 'နှစ်အလိုက်' : 'Year View',
               my ? '၁၂ လ — ပိတ်ရက်အရေအတွက်နှင့်အတူ' : 'All 12 months with holiday counts',
               () => _open(context, const YearViewScreen())),
@@ -70,12 +72,13 @@ class ViewsScreen extends StatelessWidget {
               my ? 'နေ့စွဲ အလိုက် မှတ်စုများ' : 'Notes attached to dates',
               () => _open(context, const NotesScreen())),
           const SizedBox(height: 16),
-          _sectionTitle(my ? 'Explore' : 'Explore'),
+          _sectionTitle(my ? 'ရှာဖွေရန်' : 'EXPLORE'),
           _tile(context, Icons.celebration, theme.holidayColor, my ? 'ပိတ်ရက်များ' : 'Holidays',
               my
                   ? 'အများပြည်သူ ပိတ်ရက် $publicCount ရက်'
                   : '$publicCount public holidays',
-              () => _open(context, const HolidaysScreen())),
+              () => _open(context, const HolidaysScreen()),
+              badge: '$publicCount'),
           _tile(context, Icons.star, theme.yatyazaColor, my ? 'ရက်ကောင်းများ' : 'Good days',
               my
                   ? 'လာမည့် ရက် ၃၀ တွင် ရက်ရာဇာ $goodCount ရက်'
@@ -118,8 +121,9 @@ class ViewsScreen extends StatelessWidget {
     Color color,
     String title,
     String subtitle,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    String? badge,
+  }) {
     final settings = context.watch<AppSettings>();
     final theme = settings.currentTheme;
     final content = ListTile(
@@ -132,8 +136,28 @@ class ViewsScreen extends StatelessWidget {
           color: theme.onSurface.withValues(alpha: 0.85),
         ),
       ),
-      trailing: Icon(Icons.chevron_right,
-          color: theme.onSurface.withValues(alpha: 0.85)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badge != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: theme.onSurface.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                badge,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: theme.onSurface,
+                ),
+              ),
+            ),
+          Icon(Icons.chevron_right,
+              color: theme.onSurface.withValues(alpha: 0.85)),
+        ],
+      ),
       onTap: onTap,
     );
     if (theme.isGlass && settings.useGlass) {

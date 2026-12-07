@@ -19,7 +19,6 @@ import '../widgets/live_clock.dart';
 import '../widgets/month_grid.dart';
 import 'day_detail_screen.dart';
 import 'search_screen.dart';
-import 'views_screen.dart';
 
 /// Home calendar: month grid with Myanmar + Western dates together.
 class HomeScreen extends StatefulWidget {
@@ -139,13 +138,16 @@ class _HomeScreenState extends State<HomeScreen> {
         leading: const AppBarIcon(),
         title: Text(my ? 'AIO မြန်မာ ပြက္ခဒိန်' : 'AIO Myanmar Calendar'),
         actions: [
+          // Search lives in the top bar now (Views moved to the
+          // bottom nav). Opens the same search screen as the bar
+          // below the hero; the title still fits beside 3 actions.
           IconButton(
-            icon: const Icon(Icons.dashboard),
-            tooltip: my ? 'ရှုထောင့်များ' : 'Views',
+            icon: const Icon(Icons.search),
+            tooltip: my ? 'ရှာဖွေရန်' : 'Search',
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const ViewsScreen(),
+                  builder: (_) => const SearchScreen(),
                 ),
               );
             },
@@ -417,7 +419,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Tappable search entry: a full-width bar, not a 4th AppBar action.
+  // Tappable search entry: a full-width bar below the hero (the main
+  // search entry; the AppBar search icon is the quick way in).
   // The AppBar title ('AIO မြန်မာ ပြက္ခဒိန်') only just fits beside
   // its 3 existing actions; a 4th icon truncates it, and the ellipsis
   // ('…') has no glyph in Padauk so it renders as a tofu box.

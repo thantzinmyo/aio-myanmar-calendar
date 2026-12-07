@@ -23,6 +23,7 @@ import '../widgets/update_dialog.dart';
 import 'about_screen.dart';
 import 'calendar_config_screen.dart';
 import 'display_prefs_screen.dart';
+import 'location_screen.dart';
 import 'privacy_screen.dart';
 import 'studio_screen.dart';
 import 'theme_screen.dart';
@@ -316,14 +317,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: SectionIcon(color: theme.todayColor, icon: Icons.location_on, size: 40, iconSize: 22),
               title: Text(my ? 'တည်နေရာ' : 'Location'),
               subtitle: Text(
-                my ? 'မြန်မာ (UTC+6:30)' : 'Myanmar (UTC+6:30)',
+                my
+                    ? '${settings.currentLocation.labelMy} (UTC+6:30)'
+                    : '${settings.currentLocation.labelEn} (UTC+6:30)',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CalendarConfigScreen(),
-                ),
-              ),
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LocationScreen(),
+                  ),
+                );
+                // The picker may have saved a new town — redraw the row.
+                if (mounted) setState(() {});
+              },
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -668,7 +675,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'AIO Myanmar Calendar',
-                applicationVersion: '1.3.0+9',
+                applicationVersion: '1.4.0+10',
               ),
             ),          ]),
 
@@ -699,7 +706,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
           const SizedBox(height: 16),
           const Center(
-            child: Text('AIO Myanmar Calendar v1.3.0+9 | Made by AIO HUB PSM'),
+            child: Text('AIO Myanmar Calendar v1.4.0+10 | Made by AIO HUB PSM'),
           ),
           const SizedBox(height: 4),
           const Center(child: Text('Developer By Thant Zin Myo')),

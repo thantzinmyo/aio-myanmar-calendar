@@ -1,26 +1,20 @@
-import 'dart:ui' as ui;
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
-import '../layouts/grid_layouts.dart';
-import '../services/platform_file.dart';
 import '../services/settings_service.dart';
-import '../studio/studio_templates.dart';
-import '../themes/app_themes.dart';
+import '../services/studio_project_service.dart';
+import '../studio/preset_art.dart';
+import '../studio/studio_project.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/live_clock.dart';
-import '../widgets/month_grid.dart';
+import 'studio_editor_screen.dart';
+import 'studio_gallery_screen.dart';
 
-/// Calendar Studio: design wall/desk/social/story calendars from original
-/// preset templates, preview them, export PDF / PNG / JPEG, save projects.
+/// Calendar Studio home: the project list. Empty when the user has no
+/// projects yet (empty state + Browse presets / Import), otherwise the
+/// saved projects with a Browse / Import row on top. Tapping a project
+/// opens it in the editor; Browse presets runs the gallery → detail →
+/// wizard flow and opens the project it creates.
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key});
 
@@ -29,578 +23,348 @@ class StudioScreen extends StatefulWidget {
 }
 
 class _StudioScreenState extends State<StudioScreen> {
-  StudioTemplate _template = allStudioTemplates.first;
-  int _month = LiveClock.now().month;
-  int _year = LiveClock.now().year;
-  String _title = 'AIO Myanmar Calendar';
-  final _previewKey = GlobalKey();
+  List<StudioProject>? _projects;
 
-  /// Preset-gallery filters (null = all).
-  StudioPresetSize? _presetSize;
-  StudioPresetMood? _presetMood;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final projects = await const StudioProjectService().loadAll();
+    if (!mounted) return;
+    setState(() => _projects = projects);
+  }
+
+  Future<void> _openGallery() async {
+    final project = await Navigator.of(context).push<StudioProject>(
+      MaterialPageRoute<StudioProject>(
+        builder: (_) => const StudioGalleryScreen(),
+      ),
+    );
+    if (project == null || !mounted) return;
+    await _load();
+    if (!mounted) return;
+    await _openEditor(project);
+  }
+
+  Future<void> _openEditor(StudioProject project) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => StudioEditorScreen(project: project),
+      ),
+    );
+    if (mounted) _load();
+  }
+
+  Future<void> _import() async {
+    final my = context.read<AppSettings>().isMyanmar;
+    try {
+      final project = await const StudioProjectService().importFromFile();
+      if (project == null || !mounted) return; // user cancelled
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            my ? 'Project ထည့်သွင်းပြီးပါပြီ' : 'Project imported',
+          ),
+        ),
+      );
+    } on StudioProjectException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _delete(StudioProject project) async {
+    await const StudioProjectService().delete(project.id);
+    if (mounted) _load();
+  }
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = settings.currentTheme;
-    final layout = layoutById(settings.layoutId);
     final my = settings.isMyanmar;
-    final bg = Color(_template.backgroundColor);
-    // Text on the template canvas must read against the TEMPLATE
-    // background, not the app theme: the template accent is nearly
-    // invisible on the light templates (thingyan 1.65:1, festival
-    // 2.01:1, desk 1.90:1, minimal 2.59:1) and white70 is ~1:1 there.
-    // The grid gets the same treatment via a derived preview theme
-    // (see studioPreviewTheme) so no app-theme combination clashes.
-    final previewTheme = studioPreviewTheme(_template, theme);
+    final projects = _projects;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBarIcon(),
         title: Text(my ? 'Calendar Studio' : 'Calendar Studio'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf),
-            tooltip: 'PDF',
-            onPressed: () => _exportPdf(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.image),
-            tooltip: 'PNG',
-            onPressed: () => _exportImage(context, 'png'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.share),
-            tooltip: my ? 'မျှဝေမည်' : 'Share',
-            onPressed: () => _exportImage(context, 'png', share: true),
-          ),
-        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Text(
-            my ? 'Template ရွေးပါ' : 'Choose a template',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 120,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: allStudioTemplates.length,
-              itemBuilder: (_, i) {
-                final t = allStudioTemplates[i];
-                final selected = t.id == _template.id;
-                return GestureDetector(
-                  onTap: () => setState(() => _template = t),
-                  child: Container(
-                    width: 110,
-                    margin: const EdgeInsets.only(right: 10),
-                    // Template tiles keep their own colours (they are
-                    // the design canvas) with a glass border + soft shadow.
-                    decoration: BoxDecoration(
-                      color: Color(t.backgroundColor),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: selected
-                            ? theme.accent
-                            : Colors.white.withValues(alpha: 0.5),
-                        width: selected ? 3 : 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Color(t.primaryColor),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          my ? t.nameMy : t.nameEn,
-                          style: TextStyle(
-                            // Accent only when it reads on the tile;
-                            // light tiles fall back to dark text.
-                            color: studioAccentTextColorFor(t),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          '${t.widthMm.toInt()}×${t.heightMm.toInt()} mm',
-                          style: TextStyle(
-                            // Light template tiles need dark text;
-                            // white70 is unreadable on a cream tile.
-                            color: studioSecondaryTextColorOn(
-                              Color(t.backgroundColor),
-                            ),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+      body: projects == null
+          ? const GlassLoading()
+          : projects.isEmpty
+          ? _EmptyState(onBrowse: _openGallery, onImport: _import, my: my)
+          : _ProjectList(
+              projects: projects,
+              my: my,
+              onBrowse: _openGallery,
+              onImport: _import,
+              onOpen: _openEditor,
+              onDelete: _delete,
             ),
-          ),
-          const SizedBox(height: 12),
-          _PresetGallery(
-            template: _template,
-            sizeFilter: _presetSize,
-            moodFilter: _presetMood,
-            onSizeFilter: (s) => setState(() => _presetSize = s),
-            onMoodFilter: (m) => setState(() => _presetMood = m),
-            onPresetTap: (preset) => setState(
-              () => _template = StudioTemplate.fromPreset(preset),
-            ),
-            my: my,
-          ),
-          const SizedBox(height: 12),
-          GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            borderRadius: 16,
-            child: TextField(
-              decoration: InputDecoration(
-                labelText: my ? 'ခေါင်းစဉ်' : 'Title',
-                border: InputBorder.none,
-              ),
-              controller: TextEditingController(text: _title),
-              onChanged: (v) => _title = v,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonal(
-                  onPressed: () async {
-                    final p = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime(_year, _month),
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (p != null) {
-                      setState(() {
-                        _year = p.year;
-                        _month = p.month;
-                      });
-                    }
-                  },
-                  child: Text('$_year — $_month'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          RepaintBoundary(
-            key: _previewKey,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    _title,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: studioAccentTextColorFor(_template),
-                    ),
-                  ),
-                  Text(
-                    '$_year  |  ${my ? 'မြန်မာ ပြက္ခဒိန်' : 'Myanmar Calendar'}',
-                    style: TextStyle(color: studioSecondaryTextColorOn(bg)),
-                  ),
-                  const SizedBox(height: 12),
-                  MonthGrid(
-                    year: _year,
-                    month: _month,
-                    theme: previewTheme,
-                    layout: layout,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Made by AIO HUB PSM',
-                    style: TextStyle(
-                      color: studioAccentTextColorFor(_template),
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          GlassCard(
-            child: Text(
-              my
-                  ? 'Template: ${_template.nameMy} | ${_template.layout} | ${_template.widthMm.toInt()}×${_template.heightMm.toInt()} mm'
-                  : 'Template: ${_template.nameEn} | ${_template.layout} | ${_template.widthMm.toInt()}×${_template.heightMm.toInt()} mm',
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<Uint8List?> _capturePng() async {
-    try {
-      final boundary =
-          _previewKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      if (boundary == null) return null;
-      final image = await boundary.toImage(pixelRatio: 2.0);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      return bytes?.buffer.asUint8List();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _exportImage(
-    BuildContext context,
-    String fmt, {
-    bool share = false,
-  }) async {
-    final bytes = await _capturePng();
-    if (bytes == null || !context.mounted) return;
-    // On Android the PNG is written to a temp file and shared/saved
-    // from there; on web it is downloaded in the browser instead
-    // (see services/platform_file.dart) — no `dart:io` either way.
-    final filename = 'aio-calendar-$_year-$_month.$fmt';
-    final path = await saveBytesToTempFile(
-      bytes,
-      filename,
-      mimeType: 'image/png',
-    );
-    if (share) {
-      await shareFile(path, text: 'AIO Myanmar Calendar');
-    } else {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(kIsWeb ? 'Downloaded: $filename' : 'Saved: $path'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _exportPdf(BuildContext context) async {
-    final doc = pw.Document();
-    final theme = context.read<AppSettings>().currentTheme;
-    // The default PDF font (Helvetica) has no Myanmar glyphs, so a
-    // Myanmar title exported as tofu/blank. Padauk is bundled with the
-    // app — load it so the exported PDF renders Myanmar text.
-    final myanmarFont = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/Padauk-Regular.ttf'),
-    );
-    final myanmarFontBold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/Padauk-Bold.ttf'),
-    );
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        build: (pw.Context ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text(
-              _title,
-              style: pw.TextStyle(
-                font: myanmarFontBold,
-                fontSize: 26,
-                fontWeight: pw.FontWeight.bold,
-              ),
-            ),
-            pw.Text(
-              '$_year — Month $_month',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 16),
-            ),
-            pw.SizedBox(height: 12),
-            pw.Text(
-              'AIO Myanmar Calendar — Myanmar and Western dates side by side. '
-              'Made by AIO HUB PSM.',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
-            ),
-            pw.SizedBox(height: 8),
-            pw.Text(
-              'Theme: ${theme.nameEn} | Template: ${_template.nameEn}',
-              style: pw.TextStyle(font: myanmarFont, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-    await Printing.sharePdf(
-      bytes: await doc.save(),
-      filename: 'aio-calendar-$_year-$_month.pdf',
     );
   }
 }
 
-/// Preset gallery (23 original presets): size chips + mood chips filter
-/// the grid; tapping a preset turns it into the active template so the
-/// existing preview / PDF / PNG export works unchanged. The built-in
-/// 8 templates above stay — presets are quick starting points, the
-/// custom design (title, month, template tweaks) stays fully editable.
-class _PresetGallery extends StatelessWidget {
-  final StudioTemplate template;
-  final StudioPresetSize? sizeFilter;
-  final StudioPresetMood? moodFilter;
-  final ValueChanged<StudioPresetSize?> onSizeFilter;
-  final ValueChanged<StudioPresetMood?> onMoodFilter;
-  final ValueChanged<StudioPreset> onPresetTap;
+/// Empty state: fanned mini-calendar art, "design your first calendar"
+/// title, a "pick a preset" explainer, Browse presets + Import buttons.
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onBrowse;
+  final VoidCallback onImport;
   final bool my;
 
-  const _PresetGallery({
-    required this.template,
-    required this.sizeFilter,
-    required this.moodFilter,
-    required this.onSizeFilter,
-    required this.onMoodFilter,
-    required this.onPresetTap,
+  const _EmptyState({
+    required this.onBrowse,
+    required this.onImport,
     required this.my,
   });
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppSettings>();
-    final theme = settings.currentTheme;
-    final presets = studioPresetsFiltered(size: sizeFilter, mood: moodFilter);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 170,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _FanCard(
+                  art: PresetArtKind.pagoda,
+                  primary: const Color(0xFF8D6E63),
+                  accent: const Color(0xFFC9A227),
+                  background: const Color(0xFF2B2118),
+                  angle: -0.14,
+                ),
+                _FanCard(
+                  art: PresetArtKind.lacquer,
+                  primary: const Color(0xFFC9A227),
+                  accent: const Color(0xFFE0115F),
+                  background: const Color(0xFF1A1A1A),
+                  angle: 0,
+                ),
+                _FanCard(
+                  art: PresetArtKind.jadeHills,
+                  primary: const Color(0xFF00A86B),
+                  accent: const Color(0xFFC9A227),
+                  background: const Color(0xFF0E2A1E),
+                  angle: 0.14,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            my
+                ? 'ပထမဆုံး ပြက္ခဒိန် ဒီဇိုင်းဆွဲပါ'
+                : 'Design your first calendar',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            my
+                ? 'Preset တစ်ခုရွေးပါ — မြန်မာရက်၊ လအဆင့်၊ ပိတ်ရက်တွေ အသင့်ပါပြီးသား။'
+                : 'Pick a preset — Myanmar dates, moon phases and holidays are already in.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: onBrowse,
+            icon: const Icon(Icons.grid_view),
+            label: Text(my ? 'Preset များ ကြည့်ရန်' : 'Browse presets'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onImport,
+            icon: const Icon(Icons.file_upload_outlined),
+            label: Text(
+              my ? 'Project ဖိုင်ထည့်သွင်းရန်' : 'Import a project file',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FanCard extends StatelessWidget {
+  final PresetArtKind art;
+  final Color primary;
+  final Color accent;
+  final Color background;
+  final double angle;
+
+  const _FanCard({
+    required this.art,
+    required this.primary,
+    required this.accent,
+    required this.background,
+    required this.angle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: angle,
+      child: Container(
+        width: 104,
+        height: 150,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: PresetCover(
+            art: art,
+            primary: primary,
+            accent: accent,
+            background: background,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectList extends StatelessWidget {
+  final List<StudioProject> projects;
+  final bool my;
+  final VoidCallback onBrowse;
+  final VoidCallback onImport;
+  final ValueChanged<StudioProject> onOpen;
+  final ValueChanged<StudioProject> onDelete;
+
+  const _ProjectList({
+    required this.projects,
+    required this.my,
+    required this.onBrowse,
+    required this.onImport,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(12),
       children: [
         Row(
           children: [
-            Text(
-              my ? 'Preset gallery' : 'Preset gallery',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: theme.accent,
-                borderRadius: BorderRadius.circular(10),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: onBrowse,
+                icon: const Icon(Icons.grid_view, size: 18),
+                label: Text(my ? 'Preset များ ကြည့်ရန်' : 'Browse presets'),
               ),
-              child: Text(
-                '${presets.length}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: textOn(theme.accent),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onImport,
+                icon: const Icon(Icons.file_upload_outlined, size: 18),
+                label: Text(
+                  my ? 'Project ဖိုင်ထည့်ရန်' : 'Import a project file',
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _FilterChip(
-                label: my ? 'အားလုံး' : 'All',
-                selected: sizeFilter == null,
-                onTap: () => onSizeFilter(null),
-              ),
-              ...StudioPresetSize.values.map(
-                (s) => _FilterChip(
-                  label: _sizeLabel(s),
-                  selected: sizeFilter == s,
-                  onTap: () => onSizeFilter(s),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _FilterChip(
-                label: my ? 'အားလုံး' : 'All',
-                selected: moodFilter == null,
-                onTap: () => onMoodFilter(null),
-              ),
-              ...StudioPresetMood.values.map(
-                (m) => _FilterChip(
-                  label: _moodLabel(m),
-                  selected: moodFilter == m,
-                  onTap: () => onMoodFilter(m),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (presets.isEmpty)
-          Text(
-            my ? 'ဒီအမျိုးအစားမှာ preset မရှိပါ' : 'No presets in this filter',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: theme.onSurface.withValues(alpha: 0.7),
-            ),
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.6,
-            ),
-            itemCount: presets.length,
-            itemBuilder: (_, i) {
-              final p = presets[i];
-              final selected = template.id == 'preset_${p.id}';
-              final bg = Color(p.backgroundColor);
-              final onBg = textOn(bg);
-              return GestureDetector(
-                onTap: () => onPresetTap(p),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: selected
-                          ? theme.accent
-                          : theme.onSurface.withValues(alpha: 0.25),
-                      width: selected ? 3 : 1,
+        const SizedBox(height: 12),
+        ...projects.map((project) {
+          final preset = project.preset;
+          final primary = Color(preset.primaryColor);
+          final accent = Color(preset.accentColor);
+          final background = Color(preset.backgroundColor);
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onOpen(project),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 64,
+                    width: double.infinity,
+                    child: PresetCover(
+                      art: preset.art,
+                      primary: primary,
+                      accent: accent,
+                      background: background,
                     ),
                   ),
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: Color(p.primaryColor),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: Color(p.accentColor),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                          if (selected) ...[
-                            const SizedBox(width: 6),
-                            Icon(Icons.check_circle, size: 20, color: onBg),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        my ? p.nameMy : p.nameEn,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: onBg,
+                  ListTile(
+                    title: Text(
+                      my ? project.displayNameMy : project.displayNameEn,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      my
+                          ? '${preset.sizeDisplayMy} | ${project.year} | ${project.spanLabelMy}'
+                          : '${preset.sizeDisplayEn} | ${project.year} | ${project.span == StudioProjectSpan.twelveMonths ? '12 months' : '1 month'}',
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: my ? 'ဖျက်မယ်' : 'Delete',
+                      onPressed: () => onDelete(project),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(
+                      my
+                          ? 'ထုတ်မယ့် ပုံစံ: ${wizardOutputLabelMy(project.output)}'
+                          : 'Output: ${_outputLabelEn(project.output)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.65,
                         ),
                       ),
-                      Text(
-                        '${p.sizeLabelMy} | ${p.moodLabelMy}',
-                        style: TextStyle(fontSize: 11, color: onBg),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                ],
+              ),
+            ),
+          );
+        }),
       ],
     );
   }
 
-  String _sizeLabel(StudioPresetSize s) {
-    switch (s) {
-      case StudioPresetSize.wall:
-        return my ? 'နံရံ' : 'Wall';
-      case StudioPresetSize.desk:
-        return my ? 'စားပွဲတင်' : 'Desk';
-      case StudioPresetSize.social:
-        return my ? 'ဆိုရှယ်' : 'Social';
-      case StudioPresetSize.story:
-        return my ? 'စတိုရီ' : 'Story';
-      case StudioPresetSize.annual:
-        return my ? 'နှစ်ချုပ်' : 'Annual';
+  String _outputLabelEn(StudioOutputFormat format) {
+    switch (format) {
+      case StudioOutputFormat.pageSizePrint:
+        return 'Page size print';
+      case StudioOutputFormat.pageSizeImage:
+        return 'Page size image';
+      case StudioOutputFormat.a4Print:
+        return 'A4 print';
+      case StudioOutputFormat.a3Print:
+        return 'A3 print';
+      case StudioOutputFormat.highQuality:
+        return 'High quality';
     }
-  }
-
-  String _moodLabel(StudioPresetMood m) {
-    switch (m) {
-      case StudioPresetMood.calm:
-        return my ? 'အေးဆေး' : 'Calm';
-      case StudioPresetMood.warm:
-        return my ? 'နွေးထွေး' : 'Warm';
-      case StudioPresetMood.night:
-        return my ? 'ည' : 'Night';
-      case StudioPresetMood.bold:
-        return my ? 'ရဲရင့်' : 'Bold';
-      case StudioPresetMood.heritage:
-        return my ? 'အမွေ' : 'Heritage';
-    }
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<AppSettings>().currentTheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        selectedColor: theme.accent,
-        labelStyle: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: selected
-              ? textOn(theme.accent)
-              : theme.onSurface.withValues(alpha: 0.8),
-        ),
-      ),
-    );
   }
 }
