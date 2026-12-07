@@ -28,6 +28,23 @@ class CalendarTheme {
   final Color todayColor;
   final bool isDark;
   final String motif;
+  /// Optional explicit text colours for the four role fills (Custom
+  /// colours Advanced roles). Null means "derive with textOn(fill)".
+  final Color? onPrimary;
+  final Color? onSecondary;
+  final Color? onTertiary;
+  final Color? onError;
+  /// Optional explicit accent-as-text colour (Custom colours). Null
+  /// means the palette's built-in [accentText] switch below.
+  final Color? customAccentText;
+  /// Text on the primary fill (hero, FAB, solid buttons).
+  Color get textOnPrimary => onPrimary ?? textOn(primary);
+  /// Text on the accent/secondary fill (chips, promo badge).
+  Color get textOnSecondary => onSecondary ?? textOn(accent);
+  /// Text on the tertiary/today fill (TODAY badge, today cells).
+  Color get textOnTertiary => onTertiary ?? textOn(todayColor);
+  /// Text on the error/holiday fill.
+  Color get textOnError => onError ?? textOn(holidayColor);
   /// [accentText] is the version of [accent] safe to use AS TEXT on this
   /// palette's surface/background (contrast >= ~4.5). The raw [accent]
   /// is a pale gold / pale cyan on the light palettes (contrast ~2.0 on
@@ -35,6 +52,7 @@ class CalendarTheme {
   /// the Home "Layout | Theme" line. Use [accentText] for every text
   /// use; keep [accent] for fills, dots, borders and icons on dark.
   Color get accentText {
+    if (customAccentText != null) return customAccentText!;
     switch (id) {
       case 'aio_gold_light':
         return const Color(0xFF7A5F16);
@@ -81,6 +99,11 @@ class CalendarTheme {
     required this.isDark,
     required this.motif,
     this.isGlass = false,
+    this.onPrimary,
+    this.onSecondary,
+    this.onTertiary,
+    this.onError,
+    this.customAccentText,
   });
 }
 
@@ -284,11 +307,17 @@ const List<String> paletteIds = <String>[
   'thingyan',
 ];
 
+/// The custom-colours palette id (a picked accent, not a built-in).
+const String customPaletteId = 'custom';
+
 /// The palette a theme id belongs to. Legacy ids map to their palette
 /// ('ruby' -> 'red', 'sapphire' -> 'blue'); any removed palette or
 /// unknown id maps to the default, AIO Gold.
 String paletteOf(String themeId) {
   switch (themeId) {
+    case 'custom':
+    case 'custom_dark':
+      return 'custom';
     case 'aio_gold':
     case 'aio_gold_light':
       return 'aio_gold';
@@ -314,6 +343,8 @@ String paletteOf(String themeId) {
 /// The variant id of [palette] for [dark] (true = dark variant).
 String variantIdFor(String palette, bool dark) {
   switch (palette) {
+    case 'custom':
+      return dark ? 'custom_dark' : 'custom';
     case 'red':
       return dark ? 'red_dark' : 'red';
     case 'blue':
@@ -363,8 +394,127 @@ Color textOn(Color bg) => bg.computeLuminance() > 0.183
     ? const Color(0xFF1A1A1A)
     : Colors.white;
 
+/// WCAG contrast ratio between two colours (1.0–21.0).
+double themeContrastRatio(Color a, Color b) {
+  final double la = a.computeLuminance();
+  final double lb = b.computeLuminance();
+  final double hi = la > lb ? la : lb;
+  final double lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// The readable text colour for [fill] when it sits on [surface]:
+/// the accent itself when it already contrasts (>= 4.5), otherwise the
+/// accent darkened (light surface) or lightened (dark surface) in
+/// lightness steps until it does. Used by the custom-colour theme so a
+/// picked accent always yields readable accent text.
+Color readableAccentText(Color accent, Color surface) {
+  if (themeContrastRatio(accent, surface) >= 4.5) return accent;
+  final hsl = HSLColor.fromColor(accent);
+  final bool lighten = surface.computeLuminance() < 0.5;
+  for (var step = 1; step <= 10; step++) {
+    final double l = (hsl.lightness + (lighten ? 0.06 : -0.06) * step)
+        .clamp(0.0, 1.0);
+    final Color candidate = hsl.withLightness(l).toColor();
+    if (themeContrastRatio(candidate, surface) >= 4.5) return candidate;
+  }
+  return surface.computeLuminance() < 0.5 ? Colors.white : Colors.black;
+}
+
+/// Shift [color]'s lightness by [delta] (-1..1), clamped.
+Color shiftLightness(Color color, double delta) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withLightness((hsl.lightness + delta).clamp(0.0, 1.0))
+      .toColor();
+}
+
+/// A theme built from ONE picked accent colour (Custom colours):
+/// the whole light/dark scheme derives from the accent — primary,
+/// surface, background, today and sabbath tints — so the app looks
+/// designed, not recoloured. Semantic colours keep their meaning
+/// (holiday red, yatyaza green, pyathada amber). [roles] overrides
+/// individual roles by key: primary, accent, today, sabbath, holiday,
+/// yatyaza, pyathada, surface, onSurface, background, onPrimary,
+/// onSecondary, onTertiary, onError.
+CalendarTheme customThemeFrom({
+  required Color accent,
+  required bool dark,
+  Map<String, Color>? roles,
+}) {
+  Color role(String key, Color fallback) => roles?[key] ?? fallback;
+  final Color primary = role('primary', accent);
+  final Color background = role(
+    'background',
+    dark
+        ? shiftLightness(accent, -0.42).withValues(alpha: 1.0)
+        : shiftLightness(accent, 0.44).withValues(alpha: 1.0),
+  );
+  final Color surface = role(
+    'surface',
+    dark
+        ? shiftLightness(accent, -0.36)
+        : Colors.white,
+  );
+  final Color onSurface = role(
+    'onSurface',
+    dark ? const Color(0xFFF5F5F0) : const Color(0xFF1A1A1A),
+  );
+  final Color today = role('today', accent);
+  final Color sabbath = role(
+    'sabbath',
+    dark ? shiftLightness(accent, 0.25) : shiftLightness(accent, -0.18),
+  );
+  final Color holiday = role(
+    'holiday',
+    dark ? const Color(0xFFEF9A9A) : const Color(0xFFD32F2F),
+  );
+  final Color yatyaza = role(
+    'yatyaza',
+    dark ? const Color(0xFF4ADE80) : const Color(0xFF196F3D),
+  );
+  final Color pyathada = role(
+    'pyathada',
+    dark ? const Color(0xFFFFD54F) : const Color(0xFFB7791F),
+  );
+  final Color accentText = readableAccentText(
+    role('accent', accent),
+    surface,
+  );
+  return CalendarTheme(
+    id: dark ? 'custom_dark' : 'custom',
+    nameMy: 'ကိုယ်ပိုင်အရောင်',
+    nameEn: 'Custom',
+    primary: primary,
+    accent: role('accent', accent),
+    background: background,
+    surface: surface,
+    onSurface: onSurface,
+    sabbathColor: sabbath,
+    holidayColor: holiday,
+    yatyazaColor: yatyaza,
+    pyathadaColor: pyathada,
+    todayColor: today,
+    isDark: dark,
+    motif: 'custom',
+    isGlass: true,
+    onPrimary: roles?['onPrimary'],
+    onSecondary: roles?['onSecondary'],
+    onTertiary: roles?['onTertiary'],
+    onError: roles?['onError'],
+    customAccentText: accentText,
+  );
+}
+
 /// Build a Flutter [ThemeData] from a [CalendarTheme].
-ThemeData toThemeData(CalendarTheme t) {
+///
+/// [glass] is the effective app style (see AppSettings.useGlass):
+/// Clear style (or Automatic on iOS/web) renders the frosted glass
+/// look; Material style (or Automatic on Android) renders solid
+/// Material surfaces instead. Colours and content are identical in
+/// both styles — only bars, lists and controls change.
+ThemeData toThemeData(CalendarTheme t, {bool glass = true}) {
+  final bool useGlass = glass && t.isGlass;
   final Brightness brightness =
       t.isDark ? Brightness.dark : Brightness.light;
   final ColorScheme colorScheme = ColorScheme.fromSeed(
@@ -419,15 +569,15 @@ ThemeData toThemeData(CalendarTheme t) {
     scaffoldBackgroundColor: t.background,
     // Glass themes keep cards translucent so the frosted look shows —
     // raised from 0.65: the wash-out came from too little surface.
-    cardColor: t.isGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
+    cardColor: useGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
     primaryColor: t.primary,
     // Glass AppBar: translucent frosted bar, dark text on the light
     // glass surface; solid for the other themes (unchanged behaviour).
     appBarTheme: AppBarTheme(
-      backgroundColor: t.isGlass
+      backgroundColor: useGlass
           ? t.surface.withValues(alpha: 0.85)
           : (t.isDark ? t.surface : t.primary),
-      foregroundColor: t.isGlass
+      foregroundColor: useGlass
           ? t.onSurface
           : (t.isDark ? t.onSurface : Colors.white),
       elevation: 0,
@@ -436,7 +586,7 @@ ThemeData toThemeData(CalendarTheme t) {
       titleTextStyle: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
-        color: t.isGlass
+        color: useGlass
             ? t.onSurface
             : (t.isDark ? t.onSurface : Colors.white),
       ),
@@ -447,7 +597,7 @@ ThemeData toThemeData(CalendarTheme t) {
     // 0.6 grey was nearly invisible.
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor:
-          t.isGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
+          useGlass ? t.surface.withValues(alpha: 0.85) : t.surface,
       elevation: 0,
       selectedItemColor: t.accentText,
       unselectedItemColor: t.onSurface.withValues(alpha: 0.85),
@@ -461,7 +611,7 @@ ThemeData toThemeData(CalendarTheme t) {
     // content itself is wrapped in GlassCard (see GlassAlertDialog).
     dialogTheme: DialogThemeData(
       backgroundColor:
-          t.isGlass ? t.surface.withValues(alpha: 0.95) : t.surface,
+          useGlass ? t.surface.withValues(alpha: 0.95) : t.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
       ),
