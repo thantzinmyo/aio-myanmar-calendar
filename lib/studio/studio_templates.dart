@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../themes/app_themes.dart';
+import 'preset_art.dart';
 
 enum StudioPageSize {
   wallA3,
@@ -31,6 +32,7 @@ class StudioTemplate {
   final int accentColor;
   final int backgroundColor;
   final String layout;
+  final PresetArtKind art;
   final String descriptionMy;
   final String descriptionEn;
 
@@ -45,6 +47,7 @@ class StudioTemplate {
     required this.accentColor,
     required this.backgroundColor,
     required this.layout,
+    required this.art,
     required this.descriptionMy,
     required this.descriptionEn,
   });
@@ -77,6 +80,7 @@ class StudioTemplate {
       accentColor: preset.accentColor,
       backgroundColor: preset.backgroundColor,
       layout: preset.layout,
+      art: preset.art,
       descriptionMy:
           '${preset.sizeLabelMy} — ${preset.moodLabelMy} ပုံစံ preset။',
       descriptionEn:
@@ -98,6 +102,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFC9A227,
     backgroundColor: 0xFF0D0D0D,
     layout: 'grid',
+    art: PresetArtKind.sunburst,
     descriptionMy: 'A3 နံရံကပ်ပြက္ခဒိန် — ရွှေရောင်နှင့် အနက်ရောင် အထူးပုံစံ။',
     descriptionEn: 'A3 wall calendar in AIO gold on black.',
   ),
@@ -112,6 +117,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFFFD700,
     backgroundColor: 0xFF1A120B,
     layout: 'hero',
+    art: PresetArtKind.pagoda,
     descriptionMy: 'စေတီပုံကြီးဖြင့် A3 နံရံကပ်ပြက္ခဒိန်။',
     descriptionEn: 'A3 wall calendar with a large hero pagoda motif.',
   ),
@@ -126,6 +132,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFD4AF37,
     backgroundColor: 0xFFFAF3E3,
     layout: 'grid',
+    art: PresetArtKind.lacquer,
     descriptionMy: 'စားပွဲတင် ပြက္ခဒိန် — ရိုးရှင်းသော ဂန္ထဝင်ပုံစံ။',
     descriptionEn: 'Classic desk calendar, warm and plain.',
   ),
@@ -140,6 +147,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFF4DD0E1,
     backgroundColor: 0xFFE0F7FA,
     layout: 'poster',
+    art: PresetArtKind.lacquer,
     descriptionMy: 'သင်္ကြန်ပို့စ် — စတုရန်းပုံ လူမှုကွန်ရက်အတွက်။',
     descriptionEn: 'Square Thingyan poster for social sharing.',
   ),
@@ -154,6 +162,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFFFC107,
     backgroundColor: 0xFF120A1A,
     layout: 'hero',
+    art: PresetArtKind.lantern,
     descriptionMy: 'သီတင်းကျွတ် မီးပုံးပုံစံ ၉:၁၆ စတိုရီ။',
     descriptionEn: '9:16 Thadingyut lantern story in warm orange and gold.',
   ),
@@ -168,6 +177,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFF90A4AE,
     backgroundColor: 0xFFFFFFFF,
     layout: 'grid',
+    art: PresetArtKind.clouds,
     descriptionMy: 'A4 ရိုးရှင်းသော လပြက္ခဒိန် — အဖြူရောင်နောက်ခံ။',
     descriptionEn: 'Clean A4 month page on a white background.',
   ),
@@ -182,6 +192,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFD4AF37,
     backgroundColor: 0xFF0F0A1A,
     layout: 'ribbon',
+    art: PresetArtKind.moonPhases,
     descriptionMy: 'လအဆင့်များကို ဖဲကြိုးပုံစံဖြင့် ပြသော ဒေါင်လိုက်ပိုစတာ။',
     descriptionEn: 'Portrait poster with the moon phases as a ribbon.',
   ),
@@ -196,6 +207,7 @@ const List<StudioTemplate> allStudioTemplates = <StudioTemplate>[
     accentColor: 0xFFF48FB1,
     backgroundColor: 0xFFFDF0F5,
     layout: 'ribbon',
+    art: PresetArtKind.patternBand,
     descriptionMy: 'ပွဲတော်များအတွက် အလျားလိုက် ပိုစတာ။',
     descriptionEn: 'Landscape festival poster with a ribbon of event days.',
   ),
@@ -235,6 +247,7 @@ class StudioPreset {
   final int accentColor;
   final int backgroundColor;
   final String layout;
+  final PresetArtKind art;
 
   const StudioPreset({
     required this.id,
@@ -248,6 +261,7 @@ class StudioPreset {
     required this.accentColor,
     required this.backgroundColor,
     required this.layout,
+    required this.art,
   });
 
   /// Size label in Burmese, e.g. "နံရံ (A3)".
@@ -281,6 +295,56 @@ class StudioPreset {
         return 'အမွေ';
     }
   }
+
+  /// Pages in the printed calendar: one per month, except the
+  /// single-page social post and the one-page annual overview.
+  int get pages {
+    switch (size) {
+      case StudioPresetSize.social:
+      case StudioPresetSize.annual:
+        return 1;
+      case StudioPresetSize.wall:
+      case StudioPresetSize.desk:
+      case StudioPresetSize.story:
+        return 12;
+    }
+  }
+
+  /// "နံရံ | A3 ဒေါင်လိုက် | 12 မျက်နှာ" for the detail sheet.
+  String get sizeDisplayMy {
+    final orientation = heightMm > widthMm ? 'ဒေါင်လိုက်' : 'အလျားလိုက်';
+    final sizeName = switch (size) {
+      StudioPresetSize.wall => 'နံရံ',
+      StudioPresetSize.desk => 'စားပွဲတင်',
+      StudioPresetSize.social => 'ဆိုရှယ်',
+      StudioPresetSize.story => 'စတိုရီ',
+      StudioPresetSize.annual => 'နှစ်ချုပ်',
+    };
+    final paper = widthMm == 297 && heightMm == 420
+        ? 'A3'
+        : widthMm == 210 && heightMm == 297
+            ? 'A4'
+            : '${widthMm.toInt()}×${heightMm.toInt()} mm';
+    return '$sizeName | $paper $orientation | $pages မျက်နှာ';
+  }
+
+  /// "Wall | A3 portrait | 12 pages" for the detail sheet.
+  String get sizeDisplayEn {
+    final orientation = heightMm > widthMm ? 'portrait' : 'landscape';
+    final sizeName = switch (size) {
+      StudioPresetSize.wall => 'Wall',
+      StudioPresetSize.desk => 'Desk',
+      StudioPresetSize.social => 'Social',
+      StudioPresetSize.story => 'Story',
+      StudioPresetSize.annual => 'Annual',
+    };
+    final paper = widthMm == 297 && heightMm == 420
+        ? 'A3'
+        : widthMm == 210 && heightMm == 297
+            ? 'A4'
+            : '${widthMm.toInt()}×${heightMm.toInt()} mm';
+    return '$sizeName | $paper $orientation | $pages pages';
+  }
 }
 
 /// All 23 preset-gallery entries: Wall 5, Desk 5, Social 5, Story 4,
@@ -299,6 +363,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFAEB6BF,
     backgroundColor: 0xFFF8F9F9,
     layout: 'grid',
+    art: PresetArtKind.clouds,
   ),
   StudioPreset(
     id: 'wall_warm',
@@ -312,6 +377,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFD4AF37,
     backgroundColor: 0xFFFDF0E6,
     layout: 'hero',
+    art: PresetArtKind.lantern,
   ),
   StudioPreset(
     id: 'wall_night',
@@ -325,6 +391,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF7FB3D5,
     backgroundColor: 0xFF0D1526,
     layout: 'grid',
+    art: PresetArtKind.stars,
   ),
   StudioPreset(
     id: 'wall_bold',
@@ -338,6 +405,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFFD54F,
     backgroundColor: 0xFFFFFFFF,
     layout: 'grid',
+    art: PresetArtKind.sunburst,
   ),
   StudioPreset(
     id: 'wall_heritage',
@@ -351,6 +419,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFFD700,
     backgroundColor: 0xFFF5EFE0,
     layout: 'hero',
+    art: PresetArtKind.pagoda,
   ),
   // ---------------------------------------------------------- Desk
   StudioPreset(
@@ -365,6 +434,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF90A4AE,
     backgroundColor: 0xFFECEFF1,
     layout: 'grid',
+    art: PresetArtKind.jadeHills,
   ),
   StudioPreset(
     id: 'desk_warm',
@@ -378,6 +448,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFD4AF37,
     backgroundColor: 0xFFFAF3E3,
     layout: 'grid',
+    art: PresetArtKind.lacquer,
   ),
   StudioPreset(
     id: 'desk_night',
@@ -391,6 +462,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF80CBC4,
     backgroundColor: 0xFF121E24,
     layout: 'grid',
+    art: PresetArtKind.moonPhases,
   ),
   StudioPreset(
     id: 'desk_bold',
@@ -404,6 +476,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFF8A65,
     backgroundColor: 0xFFFFF3E0,
     layout: 'grid',
+    art: PresetArtKind.patternBand,
   ),
   StudioPreset(
     id: 'desk_heritage',
@@ -417,6 +490,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFC9A227,
     backgroundColor: 0xFFEFEBE9,
     layout: 'grid',
+    art: PresetArtKind.templeRoof,
   ),
   // ---------------------------------------------------------- Social
   StudioPreset(
@@ -431,6 +505,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFB0BEC5,
     backgroundColor: 0xFFFAFAFA,
     layout: 'poster',
+    art: PresetArtKind.lotus,
   ),
   StudioPreset(
     id: 'social_warm',
@@ -444,6 +519,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFFB74D,
     backgroundColor: 0xFFFFF3E0,
     layout: 'poster',
+    art: PresetArtKind.sunburst,
   ),
   StudioPreset(
     id: 'social_night',
@@ -457,6 +533,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFB39DDB,
     backgroundColor: 0xFF120A2E,
     layout: 'poster',
+    art: PresetArtKind.stars,
   ),
   StudioPreset(
     id: 'social_bold',
@@ -470,6 +547,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFF48FB1,
     backgroundColor: 0xFFFCE4EC,
     layout: 'poster',
+    art: PresetArtKind.leaf,
   ),
   StudioPreset(
     id: 'social_heritage',
@@ -483,6 +561,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFD7CCC8,
     backgroundColor: 0xFFEFEBE9,
     layout: 'poster',
+    art: PresetArtKind.pagoda,
   ),
   // ---------------------------------------------------------- Story
   StudioPreset(
@@ -497,6 +576,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF80CBC4,
     backgroundColor: 0xFFE0F2F1,
     layout: 'hero',
+    art: PresetArtKind.jadeHills,
   ),
   StudioPreset(
     id: 'story_warm',
@@ -510,6 +590,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFFAB91,
     backgroundColor: 0xFFFBE9E7,
     layout: 'hero',
+    art: PresetArtKind.lantern,
   ),
   StudioPreset(
     id: 'story_night',
@@ -523,6 +604,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF90CAF9,
     backgroundColor: 0xFF0A1F33,
     layout: 'hero',
+    art: PresetArtKind.moonPhases,
   ),
   StudioPreset(
     id: 'story_bold',
@@ -536,6 +618,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFF80AB,
     backgroundColor: 0xFFFCE4EC,
     layout: 'hero',
+    art: PresetArtKind.lotus,
   ),
   // ---------------------------------------------------------- Annual
   StudioPreset(
@@ -550,6 +633,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF90A4AE,
     backgroundColor: 0xFFECEFF1,
     layout: 'annual',
+    art: PresetArtKind.clouds,
   ),
   StudioPreset(
     id: 'annual_warm',
@@ -563,6 +647,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFD4AF37,
     backgroundColor: 0xFFFFF8E1,
     layout: 'annual',
+    art: PresetArtKind.templeRoof,
   ),
   StudioPreset(
     id: 'annual_night',
@@ -576,6 +661,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFF9FA8DA,
     backgroundColor: 0xFF0D1130,
     layout: 'annual',
+    art: PresetArtKind.stars,
   ),
   StudioPreset(
     id: 'annual_heritage',
@@ -589,6 +675,7 @@ const List<StudioPreset> allStudioPresets = <StudioPreset>[
     accentColor: 0xFFFFD700,
     backgroundColor: 0xFFEFEBE9,
     layout: 'annual',
+    art: PresetArtKind.pagoda,
   ),
 ];
 
