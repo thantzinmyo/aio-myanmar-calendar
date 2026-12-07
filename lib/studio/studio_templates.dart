@@ -48,6 +48,41 @@ class StudioTemplate {
     required this.descriptionMy,
     required this.descriptionEn,
   });
+
+  /// Turn a preset-gallery entry into a full template so the Studio
+  /// preview / PDF / PNG export works unchanged. The id is prefixed
+  /// with `preset_` so a preset never collides with a built-in template.
+  factory StudioTemplate.fromPreset(StudioPreset preset) {
+    final StudioPageSize size;
+    switch (preset.size) {
+      case StudioPresetSize.wall:
+        size = StudioPageSize.wallA3;
+      case StudioPresetSize.desk:
+        size = StudioPageSize.desk;
+      case StudioPresetSize.social:
+        size = StudioPageSize.socialSquare;
+      case StudioPresetSize.story:
+        size = StudioPageSize.story;
+      case StudioPresetSize.annual:
+        size = StudioPageSize.landscape;
+    }
+    return StudioTemplate(
+      id: 'preset_${preset.id}',
+      nameMy: preset.nameMy,
+      nameEn: preset.nameEn,
+      size: size,
+      widthMm: preset.widthMm,
+      heightMm: preset.heightMm,
+      primaryColor: preset.primaryColor,
+      accentColor: preset.accentColor,
+      backgroundColor: preset.backgroundColor,
+      layout: preset.layout,
+      descriptionMy:
+          '${preset.sizeLabelMy} — ${preset.moodLabelMy} ပုံစံ preset။',
+      descriptionEn:
+          '${preset.sizeLabelMy} preset in the ${preset.mood.name} mood.',
+    );
+  }
 }
 
 /// All built-in Studio templates.
@@ -172,6 +207,403 @@ StudioTemplate studioTemplateById(String id) {
     if (template.id == id) return template;
   }
   return allStudioTemplates.first;
+}
+
+/// Preset gallery sizes: wall (A3), desk, social (square), story (9:16)
+/// and annual (year overview, landscape).
+enum StudioPresetSize { wall, desk, social, story, annual }
+
+/// Preset gallery moods. Every mood is an original AIO colour story —
+/// nothing copied from any other calendar app's preset gallery.
+enum StudioPresetMood { calm, warm, night, bold, heritage }
+
+/// One preset-gallery entry: a size × mood combination with its own
+/// original colours and layout. Selecting a preset turns it into a
+/// [StudioTemplate] (see [StudioTemplate.fromPreset]) so the existing
+/// preview / PDF / PNG export works unchanged — presets are a quick
+/// starting point, the custom design (title, month, template tweaks)
+/// stays fully editable.
+class StudioPreset {
+  final String id;
+  final String nameMy;
+  final String nameEn;
+  final StudioPresetSize size;
+  final StudioPresetMood mood;
+  final double widthMm;
+  final double heightMm;
+  final int primaryColor;
+  final int accentColor;
+  final int backgroundColor;
+  final String layout;
+
+  const StudioPreset({
+    required this.id,
+    required this.nameMy,
+    required this.nameEn,
+    required this.size,
+    required this.mood,
+    required this.widthMm,
+    required this.heightMm,
+    required this.primaryColor,
+    required this.accentColor,
+    required this.backgroundColor,
+    required this.layout,
+  });
+
+  /// Size label in Burmese, e.g. "နံရံ (A3)".
+  String get sizeLabelMy {
+    switch (size) {
+      case StudioPresetSize.wall:
+        return 'နံရံ (A3)';
+      case StudioPresetSize.desk:
+        return 'စားပွဲတင်';
+      case StudioPresetSize.social:
+        return 'ဆိုရှယ်';
+      case StudioPresetSize.story:
+        return 'စတိုရီ (9:16)';
+      case StudioPresetSize.annual:
+        return 'နှစ်ချုပ်';
+    }
+  }
+
+  /// Mood label in Burmese.
+  String get moodLabelMy {
+    switch (mood) {
+      case StudioPresetMood.calm:
+        return 'အေးဆေး';
+      case StudioPresetMood.warm:
+        return 'နွေးထွေး';
+      case StudioPresetMood.night:
+        return 'ည';
+      case StudioPresetMood.bold:
+        return 'ရဲရင့်';
+      case StudioPresetMood.heritage:
+        return 'အမွေ';
+    }
+  }
+}
+
+/// All 23 preset-gallery entries: Wall 5, Desk 5, Social 5, Story 4,
+/// Annual 4. Colours and names are original AIO designs.
+const List<StudioPreset> allStudioPresets = <StudioPreset>[
+  // ---------------------------------------------------------- Wall (A3)
+  StudioPreset(
+    id: 'wall_calm',
+    nameMy: 'တိမ်ဖြူ နံရံ',
+    nameEn: 'Calm Cloud Wall',
+    size: StudioPresetSize.wall,
+    mood: StudioPresetMood.calm,
+    widthMm: 297,
+    heightMm: 420,
+    primaryColor: 0xFF5D6D7E,
+    accentColor: 0xFFAEB6BF,
+    backgroundColor: 0xFFF8F9F9,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'wall_warm',
+    nameMy: 'မီးအိမ် နံရံ',
+    nameEn: 'Warm Lantern Wall',
+    size: StudioPresetSize.wall,
+    mood: StudioPresetMood.warm,
+    widthMm: 297,
+    heightMm: 420,
+    primaryColor: 0xFF7B2D26,
+    accentColor: 0xFFD4AF37,
+    backgroundColor: 0xFFFDF0E6,
+    layout: 'hero',
+  ),
+  StudioPreset(
+    id: 'wall_night',
+    nameMy: 'ညအိပ် နံရံ',
+    nameEn: 'Night Sky Wall',
+    size: StudioPresetSize.wall,
+    mood: StudioPresetMood.night,
+    widthMm: 297,
+    heightMm: 420,
+    primaryColor: 0xFF1B2A4A,
+    accentColor: 0xFF7FB3D5,
+    backgroundColor: 0xFF0D1526,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'wall_bold',
+    nameMy: 'ရဲရင့် နံရံ',
+    nameEn: 'Bold Red Wall',
+    size: StudioPresetSize.wall,
+    mood: StudioPresetMood.bold,
+    widthMm: 297,
+    heightMm: 420,
+    primaryColor: 0xFF9B111E,
+    accentColor: 0xFFFFD54F,
+    backgroundColor: 0xFFFFFFFF,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'wall_heritage',
+    nameMy: 'စေတီတော် နံရံ',
+    nameEn: 'Heritage Pagoda Wall',
+    size: StudioPresetSize.wall,
+    mood: StudioPresetMood.heritage,
+    widthMm: 297,
+    heightMm: 420,
+    primaryColor: 0xFF6D4C41,
+    accentColor: 0xFFFFD700,
+    backgroundColor: 0xFFF5EFE0,
+    layout: 'hero',
+  ),
+  // ---------------------------------------------------------- Desk
+  StudioPreset(
+    id: 'desk_calm',
+    nameMy: 'အေးဆေး စားပွဲတင်',
+    nameEn: 'Calm Desk',
+    size: StudioPresetSize.desk,
+    mood: StudioPresetMood.calm,
+    widthMm: 210,
+    heightMm: 148,
+    primaryColor: 0xFF4A6572,
+    accentColor: 0xFF90A4AE,
+    backgroundColor: 0xFFECEFF1,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'desk_warm',
+    nameMy: 'နွေးထွေး စားပွဲတင်',
+    nameEn: 'Warm Desk',
+    size: StudioPresetSize.desk,
+    mood: StudioPresetMood.warm,
+    widthMm: 210,
+    heightMm: 148,
+    primaryColor: 0xFF8B5E3C,
+    accentColor: 0xFFD4AF37,
+    backgroundColor: 0xFFFAF3E3,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'desk_night',
+    nameMy: 'ည စားပွဲတင်',
+    nameEn: 'Night Desk',
+    size: StudioPresetSize.desk,
+    mood: StudioPresetMood.night,
+    widthMm: 210,
+    heightMm: 148,
+    primaryColor: 0xFF263238,
+    accentColor: 0xFF80CBC4,
+    backgroundColor: 0xFF121E24,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'desk_bold',
+    nameMy: 'ရဲရင့် စားပွဲတင်',
+    nameEn: 'Bold Desk',
+    size: StudioPresetSize.desk,
+    mood: StudioPresetMood.bold,
+    widthMm: 210,
+    heightMm: 148,
+    primaryColor: 0xFFB71C1C,
+    accentColor: 0xFFFF8A65,
+    backgroundColor: 0xFFFFF3E0,
+    layout: 'grid',
+  ),
+  StudioPreset(
+    id: 'desk_heritage',
+    nameMy: 'အမွေ စားပွဲတင်',
+    nameEn: 'Heritage Desk',
+    size: StudioPresetSize.desk,
+    mood: StudioPresetMood.heritage,
+    widthMm: 210,
+    heightMm: 148,
+    primaryColor: 0xFF5D4037,
+    accentColor: 0xFFC9A227,
+    backgroundColor: 0xFFEFEBE9,
+    layout: 'grid',
+  ),
+  // ---------------------------------------------------------- Social
+  StudioPreset(
+    id: 'social_calm',
+    nameMy: 'အေးဆေး ဆိုရှယ်',
+    nameEn: 'Calm Social',
+    size: StudioPresetSize.social,
+    mood: StudioPresetMood.calm,
+    widthMm: 108,
+    heightMm: 108,
+    primaryColor: 0xFF607D8B,
+    accentColor: 0xFFB0BEC5,
+    backgroundColor: 0xFFFAFAFA,
+    layout: 'poster',
+  ),
+  StudioPreset(
+    id: 'social_warm',
+    nameMy: 'နွေးထွေး ဆိုရှယ်',
+    nameEn: 'Warm Social',
+    size: StudioPresetSize.social,
+    mood: StudioPresetMood.warm,
+    widthMm: 108,
+    heightMm: 108,
+    primaryColor: 0xFFE65100,
+    accentColor: 0xFFFFB74D,
+    backgroundColor: 0xFFFFF3E0,
+    layout: 'poster',
+  ),
+  StudioPreset(
+    id: 'social_night',
+    nameMy: 'ည ဆိုရှယ်',
+    nameEn: 'Night Social',
+    size: StudioPresetSize.social,
+    mood: StudioPresetMood.night,
+    widthMm: 108,
+    heightMm: 108,
+    primaryColor: 0xFF311B92,
+    accentColor: 0xFFB39DDB,
+    backgroundColor: 0xFF120A2E,
+    layout: 'poster',
+  ),
+  StudioPreset(
+    id: 'social_bold',
+    nameMy: 'ရဲရင့် ဆိုရှယ်',
+    nameEn: 'Bold Social',
+    size: StudioPresetSize.social,
+    mood: StudioPresetMood.bold,
+    widthMm: 108,
+    heightMm: 108,
+    primaryColor: 0xFFC2185B,
+    accentColor: 0xFFF48FB1,
+    backgroundColor: 0xFFFCE4EC,
+    layout: 'poster',
+  ),
+  StudioPreset(
+    id: 'social_heritage',
+    nameMy: 'အမွေ ဆိုရှယ်',
+    nameEn: 'Heritage Social',
+    size: StudioPresetSize.social,
+    mood: StudioPresetMood.heritage,
+    widthMm: 108,
+    heightMm: 108,
+    primaryColor: 0xFF795548,
+    accentColor: 0xFFD7CCC8,
+    backgroundColor: 0xFFEFEBE9,
+    layout: 'poster',
+  ),
+  // ---------------------------------------------------------- Story
+  StudioPreset(
+    id: 'story_calm',
+    nameMy: 'အေးဆေး စတိုရီ',
+    nameEn: 'Calm Story',
+    size: StudioPresetSize.story,
+    mood: StudioPresetMood.calm,
+    widthMm: 108,
+    heightMm: 192,
+    primaryColor: 0xFF00695C,
+    accentColor: 0xFF80CBC4,
+    backgroundColor: 0xFFE0F2F1,
+    layout: 'hero',
+  ),
+  StudioPreset(
+    id: 'story_warm',
+    nameMy: 'နွေးထွေး စတိုရီ',
+    nameEn: 'Warm Story',
+    size: StudioPresetSize.story,
+    mood: StudioPresetMood.warm,
+    widthMm: 108,
+    heightMm: 192,
+    primaryColor: 0xFFBF360C,
+    accentColor: 0xFFFFAB91,
+    backgroundColor: 0xFFFBE9E7,
+    layout: 'hero',
+  ),
+  StudioPreset(
+    id: 'story_night',
+    nameMy: 'ည စတိုရီ',
+    nameEn: 'Night Story',
+    size: StudioPresetSize.story,
+    mood: StudioPresetMood.night,
+    widthMm: 108,
+    heightMm: 192,
+    primaryColor: 0xFF0D47A1,
+    accentColor: 0xFF90CAF9,
+    backgroundColor: 0xFF0A1F33,
+    layout: 'hero',
+  ),
+  StudioPreset(
+    id: 'story_bold',
+    nameMy: 'ရဲရင့် စတိုရီ',
+    nameEn: 'Bold Story',
+    size: StudioPresetSize.story,
+    mood: StudioPresetMood.bold,
+    widthMm: 108,
+    heightMm: 192,
+    primaryColor: 0xFF880E4F,
+    accentColor: 0xFFFF80AB,
+    backgroundColor: 0xFFFCE4EC,
+    layout: 'hero',
+  ),
+  // ---------------------------------------------------------- Annual
+  StudioPreset(
+    id: 'annual_calm',
+    nameMy: 'အေးဆေး နှစ်ချုပ်',
+    nameEn: 'Calm Annual',
+    size: StudioPresetSize.annual,
+    mood: StudioPresetMood.calm,
+    widthMm: 297,
+    heightMm: 210,
+    primaryColor: 0xFF37474F,
+    accentColor: 0xFF90A4AE,
+    backgroundColor: 0xFFECEFF1,
+    layout: 'annual',
+  ),
+  StudioPreset(
+    id: 'annual_warm',
+    nameMy: 'နွေးထွေး နှစ်ချုပ်',
+    nameEn: 'Warm Annual',
+    size: StudioPresetSize.annual,
+    mood: StudioPresetMood.warm,
+    widthMm: 297,
+    heightMm: 210,
+    primaryColor: 0xFF6D4C41,
+    accentColor: 0xFFD4AF37,
+    backgroundColor: 0xFFFFF8E1,
+    layout: 'annual',
+  ),
+  StudioPreset(
+    id: 'annual_night',
+    nameMy: 'ည နှစ်ချုပ်',
+    nameEn: 'Night Annual',
+    size: StudioPresetSize.annual,
+    mood: StudioPresetMood.night,
+    widthMm: 297,
+    heightMm: 210,
+    primaryColor: 0xFF1A237E,
+    accentColor: 0xFF9FA8DA,
+    backgroundColor: 0xFF0D1130,
+    layout: 'annual',
+  ),
+  StudioPreset(
+    id: 'annual_heritage',
+    nameMy: 'အမွေ နှစ်ချုပ်',
+    nameEn: 'Heritage Annual',
+    size: StudioPresetSize.annual,
+    mood: StudioPresetMood.heritage,
+    widthMm: 297,
+    heightMm: 210,
+    primaryColor: 0xFF4E342E,
+    accentColor: 0xFFFFD700,
+    backgroundColor: 0xFFEFEBE9,
+    layout: 'annual',
+  ),
+];
+
+/// Presets filtered by [size] and [mood] (null = all).
+List<StudioPreset> studioPresetsFiltered({
+  StudioPresetSize? size,
+  StudioPresetMood? mood,
+}) {
+  return allStudioPresets
+      .where(
+        (p) =>
+            (size == null || p.size == size) &&
+            (mood == null || p.mood == mood),
+      )
+      .toList();
 }
 
 /// WCAG contrast ratio between two colours (1.0–21.0), from relative
