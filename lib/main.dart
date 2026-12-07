@@ -391,9 +391,12 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  // Bottom nav (2026-12-07, reference structure): Calendar, Views,
+  // Events, Studio, Convert, Settings. Views takes the slot Holidays
+  // occupied; Holidays lives in the Views hub EXPLORE section instead.
   static const List<Widget> _pages = <Widget>[
     HomeScreen(),
-    HolidaysScreen(),
+    ViewsScreen(),
     EventsScreen(),
     StudioScreen(),
     ConverterScreen(),
@@ -411,7 +414,7 @@ class _MainShellState extends State<MainShell> {
             child: IndexedStack(index: _index, children: _pages),
           ),
           // In-house AIO promos only — no third-party ad SDK.
-          // Shown on Home and Holidays, above the bottom nav.
+          // Shown on Home and Views, above the bottom nav.
           if (_index == 0 || _index == 1) const PromoBanner(),
         ],
       ),
@@ -459,8 +462,8 @@ class _MainShellState extends State<MainShell> {
         ),
         navItem(
           1,
-          Icons.celebration,
-          my ? 'ပိတ်ရက်' : 'Holidays',
+          Icons.dashboard,
+          my ? 'ရှုထောင့်များ' : 'Views',
         ),
         navItem(
           2,
