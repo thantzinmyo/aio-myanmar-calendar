@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aio_myanmar_calendar/screens/theme_screen.dart';
 import 'package:aio_myanmar_calendar/services/settings_service.dart';
@@ -239,7 +240,10 @@ void main() {
 
   group('Glass opacity', () {
     testWidgets('GlassCard gradient alphas >= 0.7', (tester) async {
+      SharedPreferences.setMockInitialValues({});
       final settings = AppSettings();
+      await settings.load();
+      await settings.setAppStyle('clear');
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(
           value: settings,
@@ -268,7 +272,10 @@ void main() {
 
     testWidgets('glassDecoration fill and border alphas >= 0.7',
         (tester) async {
+      SharedPreferences.setMockInitialValues({});
       final settings = AppSettings();
+      await settings.load();
+      await settings.setAppStyle('clear');
       late BoxDecoration decoration;
       await tester.pumpWidget(
         ChangeNotifierProvider<AppSettings>.value(

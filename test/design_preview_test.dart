@@ -39,8 +39,11 @@ Future<void> _loadFonts() async {
 }
 
 Widget _wrap(Widget child, AppSettings settings) {
-  final theme = themeById(settings.themeId);
-  final base = toThemeData(theme);
+  final theme = settings.currentTheme;
+  // Mirror lib/main.dart: the glass flag follows the app style
+  // (Automatic is Material on the Android test platform, so glass
+  // is off there — the goldens show the Android default look).
+  final base = toThemeData(theme, glass: settings.useGlass);
   // Flutter 3.51 removed fontFamily from ThemeData.copyWith; apply via textTheme.
   // Mirror lib/main.dart: the component themes carry explicit text styles
   // (AppBar title, ListTile title/subtitle, input hint/label, chip label,

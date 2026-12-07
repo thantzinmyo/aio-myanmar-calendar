@@ -53,6 +53,9 @@ void main() {
       final s = AppSettings();
       await s.load();
       s.themeId = themeId;
+      // GlassCard renders the frosted branch only in the Clear style
+      // (Automatic is Material on the Android test platform).
+      await s.setAppStyle('clear');
       return s;
     }
 
