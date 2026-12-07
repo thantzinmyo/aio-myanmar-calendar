@@ -9,6 +9,15 @@ library;
 
 import 'studio_templates.dart';
 
+/// Canonical week-start encoding is [DateTime.weekday] (1 = Monday,
+/// 7 = Sunday). A stored 0 (the old Sunday encoding) normalises to
+/// Sunday; any other out-of-range value falls back to Monday.
+int _normalizeWeekStart(int v) {
+  if (v == 0 || v == DateTime.sunday) return DateTime.sunday;
+  if (v >= DateTime.monday && v <= DateTime.saturday) return v;
+  return DateTime.monday;
+}
+
 /// One month or the whole year (twelve months from the start month).
 enum StudioProjectSpan { oneMonth, twelveMonths }
 
@@ -193,7 +202,7 @@ class StudioProject {
   final StudioProjectSpan span;
   final int year;
   final int startMonth;
-  final int weekStart; // 0 = Sunday, 1 = Monday
+  final int weekStart; // DateTime.weekday: 1 = Monday, 7 = Sunday
   final StudioCalendarLanguage language;
   final bool showMyanmarDates;
   final bool showMoonPhases;
@@ -246,6 +255,21 @@ class StudioProject {
 
   /// The full template the editor renders (preset converted).
   StudioTemplate get template => StudioTemplate.fromPreset(preset);
+
+  /// Ordered (year, month) pairs this project covers: one entry for a
+  /// one-month project, 12 consecutive months for a twelve-month
+  /// project, wrapping the year boundary when [startMonth] > 1
+  /// (e.g. Oct 2026 → Oct–Dec 2026, Jan–Sep 2027).
+  List<({int year, int month})> get months {
+    if (span == StudioProjectSpan.oneMonth) {
+      return [(year: year, month: startMonth)];
+    }
+    final firstTotal = year * 12 + (startMonth - 1);
+    return List<({int year, int month})>.generate(12, (i) {
+      final total = firstTotal + i;
+      return (year: total ~/ 12, month: total % 12 + 1);
+    });
+  }
 
   /// Display name, e.g. "Jade wall | 2027".
   String get displayNameMy => '${preset.nameMy} | $year';
@@ -332,7 +356,7 @@ class StudioProject {
       ),
       year: intOr(json['year'], DateTime.now().year),
       startMonth: intOr(json['startMonth'], 1).clamp(1, 12),
-      weekStart: intOr(json['weekStart'], 1).clamp(0, 1),
+      weekStart: _normalizeWeekStart(intOr(json['weekStart'], 1)),
       language: enumOr(
         StudioCalendarLanguage.values,
         json['language'],
