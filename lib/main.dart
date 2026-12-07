@@ -16,10 +16,12 @@ import 'screens/good_days_screen.dart';
 import 'screens/holidays_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/permission_onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/studio_screen.dart';
 import 'screens/views_screen.dart';
 import 'services/calendar_service.dart';
+import 'services/permission_service.dart';
 import 'services/settings_service.dart';
 import 'services/update_service.dart';
 import 'services/widget_backend.dart';
@@ -149,8 +151,15 @@ void main() async {
   final settings = AppSettings();
   await settings.load();
   runApp(
-    ChangeNotifierProvider<AppSettings>.value(
-      value: settings,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AppSettings>.value(value: settings),
+        // Owns the launch permission flow and the Settings
+        // Permissions row, which watches it (Batch 4).
+        ChangeNotifierProvider<PermissionService>.value(
+          value: PermissionService(),
+        ),
+      ],
       child: const AioMyanmarCalendarApp(),
     ),
   );
@@ -305,8 +314,77 @@ class _AioMyanmarCalendarAppState extends State<AioMyanmarCalendarApp>
       ],
       supportedLocales: const [Locale('my'), Locale('en')],
       locale: Locale(settings.appLanguage),
-      home: settings.onboarded ? const MainShell() : const OnboardingScreen(),
+      home: const _LaunchGate(),
     );
+  }
+}
+
+/// Decides the first screen: the existing onboarding for fresh
+/// installs, then the permission flow (first launch, or when a new
+/// permission was added since it was last shown), then [MainShell].
+///
+/// Any failure in the permission check falls through to [MainShell] —
+/// the permission flow must never block entry into the app. The same
+/// fallback applies when the service is absent (tests pumping the app
+/// standalone) and on web, where there is no permission flow.
+class _LaunchGate extends StatefulWidget {
+  const _LaunchGate();
+
+  @override
+  State<_LaunchGate> createState() => _LaunchGateState();
+}
+
+class _LaunchGateState extends State<_LaunchGate> {
+  /// Null while the permission check is running; true/false after.
+  bool? _showPermissions;
+
+  /// Whether the check has been kicked off for this launch.
+  bool _checkStarted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<AppSettings>();
+    if (!settings.onboarded) {
+      return const OnboardingScreen();
+    }
+    if (_showPermissions == null) {
+      if (!_checkStarted) {
+        _checkStarted = true;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _checkPermissions(),
+        );
+      }
+      // One local SharedPreferences read — a frame or two at most.
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_showPermissions!) {
+      return PermissionOnboardingScreen(
+        onContinue: () {
+          if (!mounted) return;
+          setState(() => _showPermissions = false);
+        },
+      );
+    }
+    return const MainShell();
+  }
+
+  Future<void> _checkPermissions() async {
+    bool show = false;
+    try {
+      if (!kIsWeb) {
+        // Read the service up front: context must not be used across
+        // the async gap below.
+        final service = context.read<PermissionService>();
+        show = await service.shouldShowOnboarding();
+      }
+    } catch (_) {
+      // Any failure falls through to the normal home screen.
+      show = false;
+    }
+    if (!mounted) return;
+    setState(() => _showPermissions = show);
   }
 }
 
