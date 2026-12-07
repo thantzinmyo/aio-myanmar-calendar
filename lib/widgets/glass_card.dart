@@ -6,13 +6,13 @@ import 'package:provider/provider.dart';
 import '../services/settings_service.dart';
 import '../themes/app_themes.dart';
 
-/// Frosted-glass surface for the Soft Glass theme.
+/// Frosted-glass surface — the app's design language on every palette.
 ///
-/// [GlassCard] renders a real frosted-glass card when the Soft Glass theme
-/// is active (translucent theme surface + backdrop blur + soft shadow +
-/// large radius + pale gold-tinted border), and falls back to a plain
-/// [Card] for every other theme — so AIO Gold and the other themes are
-/// never broken by the glass styling.
+/// [GlassCard] renders a real frosted-glass card (translucent theme
+/// surface + backdrop blur + soft shadow + large radius + pale
+/// gold-tinted border), and falls back to a plain [Card] only for a
+/// theme that opts out with [CalendarTheme.isGlass] false — none of
+/// the five palettes does (2026-12-07).
 ///
 /// Use [GlassCard] for every card/row/container in every screen so the
 /// glass look is in all the details, not just the Home hero:
@@ -44,8 +44,8 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
-    if (!theme.isGlass) {
+    final theme = settings.currentTheme;
+    if (!theme.isGlass || !settings.useGlass) {
       return Card(
         margin: margin,
         color: color,
@@ -53,12 +53,12 @@ class GlassCard extends StatelessWidget {
       );
     }
     // Frosted glass: blur what is behind, translucent theme surface,
-    // soft border + shadow, large corners, gold accent border tint.
+    // soft border + shadow, large corners, theme accent border tint.
     // Contrast pass (2026-12-02): gradient alphas raised 0.68/0.45 ->
     // 0.88/0.75 and border 0.45 -> 0.75 — the old wash-out let the page
     // show through so strongly that text on glass looked faded.
     final surface = color ?? theme.surface;
-    final border = borderColor ?? const Color(0xFFD4AF37);
+    final border = borderColor ?? theme.accent;
     final card = ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: BackdropFilter(
@@ -112,8 +112,8 @@ BoxDecoration glassDecoration(
   double borderWidth = 1,
 }) {
   final settings = context.read<AppSettings>();
-  final theme = themeById(settings.themeId);
-  if (!theme.isGlass) {
+  final theme = settings.currentTheme;
+  if (!theme.isGlass || !settings.useGlass) {
     return BoxDecoration(
       color: color ?? Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(radius),
@@ -128,7 +128,7 @@ BoxDecoration glassDecoration(
     color: (color ?? theme.surface).withValues(alpha: 0.78),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      color: (borderColor ?? const Color(0xFFD4AF37))
+      color: (borderColor ?? theme.accent)
           .withValues(alpha: 0.75),
       width: borderWidth,
     ),
@@ -142,8 +142,9 @@ BoxDecoration glassDecoration(
   );
 }
 
-/// A dialog with a frosted-glass surface (Soft Glass) or a plain dialog
-/// surface (other themes). Drop-in replacement for [AlertDialog] with
+/// A dialog with a frosted-glass surface (glass is the design
+/// language on every palette) or a plain dialog surface for a theme
+/// that opts out. Drop-in replacement for [AlertDialog] with
 /// the same [title]/[content]/[actions] slots.
 class GlassAlertDialog extends StatelessWidget {
   final Widget? title;
@@ -155,7 +156,7 @@ class GlassAlertDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,7 +185,7 @@ class GlassAlertDialog extends StatelessWidget {
         ],
       ],
     );
-    if (!theme.isGlass) {
+    if (!theme.isGlass || !settings.useGlass) {
       return AlertDialog(title: title, content: content, actions: actions);
     }
     return Dialog(

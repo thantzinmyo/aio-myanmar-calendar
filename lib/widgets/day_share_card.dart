@@ -18,9 +18,6 @@ import '../services/settings_service.dart';
 import '../services/widget_service.dart';
 import '../themes/app_themes.dart';
 
-/// Gold used for the header band and borders (the AIO gold).
-const Color kShareCardGold = Color(0xFFD4AF37);
-
 const List<String> _monthNamesEn = <String>[
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -58,8 +55,8 @@ class DayShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
-    final Color fill = theme.isGlass ? kShareCardGold : theme.primary;
+    final theme = settings.currentTheme;
+    final Color fill = theme.primary;
     final Color onFill = textOn(fill);
     final String myanmarDate = day.formattedMyanmar.isNotEmpty
         ? day.formattedMyanmar
@@ -72,7 +69,7 @@ class DayShareCard extends StatelessWidget {
       width: width,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: kShareCardGold, width: 1.5),
+        border: Border.all(color: theme.primary, width: 1.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.12),
@@ -165,9 +162,9 @@ class DayShareCard extends StatelessWidget {
                                   fontSize: 13,
                                 ),
                               ),
-                              backgroundColor: kShareCardGold,
+                              backgroundColor: theme.primary,
                               labelStyle:
-                                  TextStyle(color: textOn(kShareCardGold)),
+                                  TextStyle(color: textOn(theme.primary)),
                               visualDensity: VisualDensity.compact,
                             ),
                           )

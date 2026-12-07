@@ -50,6 +50,9 @@ class MonthGrid extends StatelessWidget {
   final bool showAstrology;
   final bool showWesternDates;
   final bool showMyanmarDates;
+  /// Frosted-glass cell look (Clear app style). Material style renders
+  /// solid cells instead; Studio previews pass false via their theme.
+  final bool useGlass;
 
   const MonthGrid({
     super.key,
@@ -66,6 +69,7 @@ class MonthGrid extends StatelessWidget {
     this.showAstrology = true,
     this.showWesternDates = true,
     this.showMyanmarDates = true,
+    this.useGlass = true,
   });
 
   @override
@@ -98,6 +102,7 @@ class MonthGrid extends StatelessWidget {
                 showMyanmarDates: showMyanmarDates,
                 isSelected:
                     selectedDay != null && isSameDay(d, selectedDay!),
+                useGlass: useGlass,
                 onTap: onDayTap == null ? null : () => onDayTap!(d),
               ),
             );
@@ -179,6 +184,7 @@ class _DayCell extends StatelessWidget {
   final bool showSabbath;
   final bool showWesternDates;
   final bool showMyanmarDates;
+  final bool useGlass;
   final VoidCallback? onTap;
 
   const _DayCell({
@@ -196,6 +202,7 @@ class _DayCell extends StatelessWidget {
     required this.showSabbath,
     required this.showWesternDates,
     required this.showMyanmarDates,
+    required this.useGlass,
     required this.onTap,
   });
 
@@ -213,9 +220,11 @@ class _DayCell extends StatelessWidget {
       bg = theme.holidayColor.withValues(alpha: 0.22);
     }
     // Every day cell is a glass tile, not a flat cell (glass is the
-    // design language on all palettes).
+    // design language on all palettes; Material style renders solid).
     // Raised 0.4 -> 0.75 so the number/sub-date stay crisp.
-    bg ??= theme.isGlass ? theme.surface.withValues(alpha: 0.75) : null;
+    bg ??= theme.isGlass && useGlass
+        ? theme.surface.withValues(alpha: 0.75)
+        : null;
     final showMoon = layout.showMoon && !compact;
     // Big Western numerals like the reference calendar: large bold
     // display digits (Padauk Bold, the app's own font — no new font
@@ -250,7 +259,7 @@ class _DayCell extends StatelessWidget {
               ? Border.all(color: theme.accent, width: 2)
               : isToday
                   ? Border.all(color: theme.todayColor, width: 1.5)
-                  : theme.isGlass
+                  : theme.isGlass && useGlass
                       ? Border.all(
                           color: theme.accent.withValues(alpha: 0.6),
                           width: 1,
