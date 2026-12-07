@@ -26,6 +26,7 @@ import 'services/widget_backend.dart';
 import 'services/widget_refresh.dart';
 import 'services/widget_service.dart';
 import 'themes/app_themes.dart';
+import 'widgets/section_icon.dart';
 import 'widgets/update_dialog.dart';
 
 /// Global navigator key so home-widget taps can open a page.
@@ -199,8 +200,8 @@ class _AioMyanmarCalendarAppState extends State<AioMyanmarCalendarApp>
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
-    final theme = themeById(settings.themeId);
-    final base = toThemeData(theme);
+    final theme = settings.currentTheme;
+    final base = toThemeData(theme, glass: settings.useGlass);
     // Padauk is the default Myanmar font (medial-RA ြ renders correctly);
     // Pyidaungsu/Noto follow as fallbacks. Zawgyi mode forces Zawgyi.
     // (Flutter 3.51 removed fontFamily from ThemeData.copyWith, so the
@@ -420,41 +421,70 @@ class _MainShellState extends State<MainShell> {
 
   /// Bottom nav: frosted-glass bar (translucent + blur) on every
   /// palette — glass is the design language, not a single theme.
+  /// Each tab wears its own section colour: the selected tab shows a
+  /// colourful rounded-square tile (reference style), the rest stay
+  /// plain. Colours come from the theme roles, so they follow the
+  /// palette — gold in AIO Gold, green in Jade, red in Red.
   Widget _bottomNav(AppSettings settings, bool my) {
-    final theme = themeById(settings.themeId);
+    final theme = settings.currentTheme;
+    BottomNavigationBarItem navItem(
+      int index,
+      IconData icon,
+      String label,
+    ) {
+      final color = SectionIcon.sectionColor(theme, index);
+      return BottomNavigationBarItem(
+        icon: Icon(icon),
+        activeIcon: SectionIcon(
+          color: color,
+          icon: icon,
+          size: 34,
+          iconSize: 20,
+          radius: 10,
+        ),
+        label: label,
+      );
+    }
+
     final bar = BottomNavigationBar(
       currentIndex: _index,
       type: BottomNavigationBarType.fixed,
-      selectedItemColor: theme.accent,
+      selectedItemColor: theme.accentText,
       onTap: (i) => setState(() => _index = i),
       items: [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.calendar_month),
-          label: my ? 'ပြက္ခဒိန်' : 'Calendar',
+        navItem(
+          0,
+          Icons.calendar_month,
+          my ? 'ပြက္ခဒိန်' : 'Calendar',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.celebration),
-          label: my ? 'ပိတ်ရက်' : 'Holidays',
+        navItem(
+          1,
+          Icons.celebration,
+          my ? 'ပိတ်ရက်' : 'Holidays',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.event_note),
-          label: my ? 'အဖြစ်အပျက်' : 'Events',
+        navItem(
+          2,
+          Icons.event_note,
+          my ? 'အဖြစ်အပျက်' : 'Events',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.design_services),
-          label: my ? 'စတူဒီယို' : 'Studio',
+        navItem(
+          3,
+          Icons.design_services,
+          my ? 'စတူဒီယို' : 'Studio',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.swap_horiz),
-          label: my ? 'ပြောင်းလဲ' : 'Convert',
+        navItem(
+          4,
+          Icons.swap_horiz,
+          my ? 'ပြောင်းလဲ' : 'Convert',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.settings),
-          label: my ? 'ဆက်တင်' : 'Settings',
+        navItem(
+          5,
+          Icons.settings,
+          my ? 'ဆက်တင်' : 'Settings',
         ),
       ],
     );
-    if (!theme.isGlass) return bar;
+    if (!theme.isGlass || !settings.useGlass) return bar;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
