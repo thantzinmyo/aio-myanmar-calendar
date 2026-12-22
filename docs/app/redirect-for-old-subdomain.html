@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <!--
+    Redirect for the retired PWA subdomain app.calendar.aiohubpsm.app.
+    The PWA now lives at https://calendar.aiohubpsm.app/app/ (same origin
+    as the info site). Deploy THIS file as the index of the
+    thantzinmyo/aio-myanmar-calendar-web repo (GitHub Pages) so the old
+    subdomain forwards visitors to the new home instead of 404ing.
+    Do NOT deploy it into the main repo — it belongs only in the PWA repo.
+  -->
+  <meta http-equiv="refresh" content="0; url=https://calendar.aiohubpsm.app/app/">
+  <link rel="canonical" href="https://calendar.aiohubpsm.app/app/">
+  <title>AIO Myanmar Calendar — moved</title>
+  <script>window.location.replace('https://calendar.aiohubpsm.app/app/');</script>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20vh 20px; color: #333; }
+    a { color: #8a6d1b; }
+  </style>
+</head>
+<body>
+  <p>AIO မြန်မာ ပြက္ခဒိန် (PWA) သည် <a href="https://calendar.aiohubpsm.app/app/">calendar.aiohubpsm.app/app/</a> သို့ ပြောင်းရွှေ့သွားပါပြီ။</p>
+  <p><a href="https://calendar.aiohubpsm.app/app/">PWA ဖွင့်မယ် — calendar.aiohubpsm.app/app/</a></p>
+</body>
+</html>

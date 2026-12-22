@@ -14,7 +14,7 @@
 
 - **Website:** [calendar.aiohubpsm.app](https://calendar.aiohubpsm.app)
 - **Android:** [Download APK](https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest/download/app-release.apk) (universal), or pick a split APK / AAB from [Releases](https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest)
-- **Windows:** [Download for Windows](https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest/download/AIO-Myanmar-Calendar-1.5.0-Windows.zip) — unzip and run `AIO Myanmar Calendar.exe` (Windows 10/11). Publisher: AIO HUB PSM. If SmartScreen warns, choose **More info → Run anyway**.
+- **Windows:** [Download for Windows](https://github.com/thantzinmyo/aio-myanmar-calendar/releases/latest/download/AIO-Myanmar-Calendar-1.6.0-Windows.zip) — unzip and run `AIO Myanmar Calendar.exe` (Windows 10/11). Publisher: AIO HUB PSM. If SmartScreen warns, choose **More info → Run anyway**.
 - **Web / iOS:** open [calendar.aiohubpsm.app/app/](https://calendar.aiohubpsm.app/app/) and install it to your home screen.
 
 ## ✨ Features

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.0",
+    "date": "22 December 2026",
+    "points": [
+      "Widget Style ၁၂ မျိုး — Emerald Pagoda, Midnight Blue, Ink Wash, Black Gold Lotus, Bagan Sunset, Thingyan, Royal Red, Jade Glass, Galaxy, Palm Manuscript, Shan Hills, Minimal Gold",
+      "Widget ၈ မျိုး — Today, Month, Moon, Week, Countdown, Countdown Large, Sabbath/Merit, Agenda (အဟောင်း plain design ဖျက်ပြီး အသစ်ထည့်၊ ထည့်ပြီးသား widget တွေ အလိုအလျောက် ပြောင်း)",
+      "Android widget picker မှာ Preview ပေါ်၊ App ထဲက နှိပ်ပြီး Home screen ထဲ တိုက်ရိုက် ထည့်နိုင်",
+      "Home Today card အသစ် — ရွေးထားတဲ့ style နဲ့ Home + Widget တစ်ပြိုင်နက် ပြောင်း"
+    ]
+  },
+  {
     "date": "19 December 2026",
     "points": [
       "Year Planner အသစ် — တစ်နှစ်လုံး တစ်မျက်နှာတည်း (ပိတ်ရက်၊ ဥပုသ်၊ လပြည့်/လကွယ်) Print / PDF / Share",

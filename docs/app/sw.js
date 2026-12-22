@@ -10,7 +10,7 @@
 // CACHE_VERSION is replaced at deploy time by .github/workflows/pages.yml
 // with the commit SHA, so every deploy installs a fresh cache and the
 // browser never serves a stale app shell.
-const CACHE_VERSION = 'v1.5.0-2ec0c16';
+const CACHE_VERSION = '__BUILD_ID__';
 const CACHE_NAME = 'aio-calendar-' + CACHE_VERSION;
 
 // App-shell files precached on install. Paths are relative to the service
